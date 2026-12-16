@@ -1,7 +1,7 @@
 import { exigirPagina } from "@/lib/pagina";
-import { EmBreve } from "@/components/EmBreve";
+import { HistoricoTela } from "@/components/historico/HistoricoTela";
 
 export default async function Page() {
   await exigirPagina(["ADMIN", "ESCRITORIO", "PORTARIA"]);
-  return <EmBreve titulo="Histórico" etapa={2} />;
+  return <HistoricoTela />;
 }
