@@ -1,0 +1,186 @@
+// Banco proprio da portaria, separado do TMS.
+// Aqui se usa `prisma migrate` normalmente: o banco nasceu vazio e o
+// historico de migrations acompanha o schema desde o primeiro dia.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+enum Funcao {
+  ADMIN
+  ESCRITORIO
+  PORTARIA
+}
+
+enum StatusRegistro {
+  PATIO
+  LIBERADO
+  SAIU
+}
+
+enum Operacao {
+  DESCARGA
+  COLETA
+}
+
+enum TipoFoto {
+  PLACA
+  LACRE
+  DOCUMENTO
+  OUTRA
+}
+
+// Hoje so a Magnalog. AGV e Golden Log (condominio) entram depois com uma
+// linha nova aqui, sem mudar o resto.
+model Empresa {
+  id             String     @id @default(cuid())
+  nome           String
+  slug           String     @unique
+  exigeLiberacao Boolean    @default(true)
+  setores        String[]
+  regras         String[]
+  criadoEm       DateTime   @default(now())
+  usuarios       Usuario[]
+  registros      Registro[]
+  previstos      Previsto[]
+}
+
+model Usuario {
+  id        String          @id @default(cuid())
+  empresaId String
+  empresa   Empresa         @relation(fields: [empresaId], references: [id])
+  nome      String
+  usuario   String          @unique
+  senhaHash String
+  funcao    Funcao
+  ativo     Boolean         @default(true)
+  criadoEm  DateTime        @default(now())
+  push      PushInscricao[]
+
+  @@index([empresaId])
+}
+
+model Registro {
+  id        String  @id @default(cuid())
+  // Gerado no aparelho: reenvio da fila sem internet nao duplica o registro
+  clientId  String  @unique
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  placa    String
+  carreta  String?
+  bitrem   String?
+
+  motorista String
+  cpf       String
+  rg        String?
+  cnh       String?
+  telefone  String?
+  aj1       String?
+  aj1rg     String?
+  aj2       String?
+  aj2rg     String?
+
+  operacao       Operacao
+  transportadora String?
+  fornecedor     String?
+  setor          String?
+  doca           String?
+  nf             String?
+  agendamento    String?
+  senha          String?
+
+  lacres    String? // "com" | "sem"
+  lacresEnt String?
+  lacresSai String?
+  obs       String?
+  obsSai    String?
+
+  status  StatusRegistro @default(PATIO)
+  entrada DateTime
+  saida   DateTime?
+
+  libPorId String?
+  libPor   String?
+  libEm    DateTime?
+  libObs   String?
+
+  ciencia DateTime?
+
+  regPorId   String
+  regPor     String
+  saidaPorId String?
+  saidaPor   String?
+  editadoPor String?
+  editadoEm  DateTime?
+
+  previstoId String?   @unique
+  previsto   Previsto? @relation(fields: [previstoId], references: [id])
+  fotos      Foto[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@index([empresaId, entrada])
+  @@index([empresaId, status])
+  @@index([empresaId, cpf])
+}
+
+// Lista do dia lancada pelo escritorio (placa + motorista). Nao vem do TMS.
+model Previsto {
+  id        String    @id @default(cuid())
+  empresaId String
+  empresa   Empresa   @relation(fields: [empresaId], references: [id])
+  data      DateTime  @db.Date
+  placa     String
+  motorista String
+  criadoPor String
+  criadoEm  DateTime  @default(now())
+  registro  Registro?
+
+  @@index([empresaId, data])
+}
+
+model Foto {
+  id         String   @id @default(cuid())
+  registroId String
+  registro   Registro @relation(fields: [registroId], references: [id], onDelete: Cascade)
+  tipo       TipoFoto
+  r2Key      String   @unique
+  clientId   String?  @unique
+  criadoEm   DateTime @default(now())
+
+  @@index([registroId])
+}
+
+model PushInscricao {
+  id        String   @id @default(cuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  criadoEm  DateTime @default(now())
+
+  @@index([usuarioId])
+}
+
+// Tentativas de login e de consulta do motorista, para o limite de tentativas.
+// Fica no banco porque na Vercel cada requisicao pode cair em outra instancia.
+model Tentativa {
+  id       String   @id @default(cuid())
+  tipo     String // "LOGIN" | "MOTORISTA"
+  chave    String // usuario, ou cpf no caso do motorista
+  ip       String
+  sucesso  Boolean
+  criadoEm DateTime @default(now())
+
+  @@index([tipo, chave, criadoEm])
+  @@index([tipo, ip, criadoEm])
+}

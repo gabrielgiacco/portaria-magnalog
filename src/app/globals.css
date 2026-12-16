@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --pn: #f3f5f9;
+  --ln: #d7dce6;
+  --ink: #0e1626;
+  --mu: #556075;
+  --blt: #1b3f94;
+  --ort: #c2470a;
+  --orb: #fff0e6;
+  --okt: #17663f;
+  --okb: #e6f5ec;
+  --rd: #b3261e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1120;
+    --pn: #151d2f;
+    --ln: #2a3550;
+    --ink: #edf1f8;
+    --mu: #9ba7be;
+    --blt: #9db9ff;
+    --ort: #ffa066;
+    --orb: #3a1d0b;
+    --okt: #7ad8a6;
+    --okb: #0f2a1d;
+    --rd: #ff8a80;
+  }
+}
+
+body {
+  @apply bg-bg text-ink font-sans;
+  font-size: 16px;
+  line-height: 1.5;
+}
+h1, h2, h3 {
+  @apply font-semi font-bold leading-tight;
+}
+:focus-visible {
+  outline: 3px solid #e8590c;
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* Botoes grandes: usados em pe, na guarita, com uma mao */
+  .btn {
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-transparent bg-bl px-[18px] py-[10px] text-center font-semibold text-white disabled:cursor-default disabled:opacity-60;
+  }
+  .btn-o { @apply bg-or; }
+  .btn-k { @apply bg-[#17663f]; }
+  .btn-g { @apply border-ln bg-transparent text-blt; }
+  .btn-r { @apply border-ln bg-transparent text-rd; }
+  .campo {
+    @apply min-h-[48px] w-full rounded-[10px] border-[1.5px] border-ln bg-bg px-3 py-[10px] text-base text-ink focus:border-bl focus:outline-none focus:ring-[3px] focus:ring-bl/25;
+  }
+  .rotulo { @apply mb-1 block text-sm font-semibold text-mu; }
+  .erro { @apply mt-2 min-h-[1.2em] text-sm font-semibold text-rd; }
+  .tag { @apply inline-block whitespace-nowrap rounded-full bg-pn px-[9px] py-[2px] text-[13px] font-semibold text-mu; }
+  .tag-p { @apply bg-orb text-ort; }
+  .tag-k { @apply bg-okb text-okt; }
+  .faixa { @apply bg-bl px-[max(4vw,16px)] text-white; }
+  .miolo { @apply mx-auto max-w-[980px] px-[max(4vw,16px)] pb-12 pt-[18px]; }
+}

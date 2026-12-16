@@ -1,0 +1,43 @@
+import { PrismaClient } from "@prisma/client";
+import bcrypt from "bcryptjs";
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const empresa = await prisma.empresa.upsert({
+    where: { slug: "magnalog" },
+    update: {},
+    create: {
+      nome: "Magna Log",
+      slug: "magnalog",
+      exigeLiberacao: true,
+      setores: ["Recebimento", "Expedição", "Cross-docking"],
+      regras: [],
+    },
+  });
+  console.log(`Empresa: ${empresa.nome} (${empresa.id})`);
+
+  const usuario = (process.env.ADMIN_USUARIO || "").trim().toLowerCase();
+  const nome = (process.env.ADMIN_NOME || "").trim();
+  const senha = process.env.ADMIN_SENHA || "";
+  if (!usuario || !nome || senha.length < 8) {
+    console.log("Admin nao criado: defina ADMIN_USUARIO, ADMIN_NOME e ADMIN_SENHA (8+ caracteres) no .env");
+    return;
+  }
+  const existe = await prisma.usuario.findUnique({ where: { usuario } });
+  if (existe) {
+    console.log(`Admin "${usuario}" ja existe, nada a fazer.`);
+    return;
+  }
+  await prisma.usuario.create({
+    data: { empresaId: empresa.id, nome, usuario, senhaHash: await bcrypt.hash(senha, 12), funcao: "ADMIN" },
+  });
+  console.log(`Admin "${usuario}" criado.`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());
