@@ -7,6 +7,7 @@ import { serializarEmpresa } from "@/lib/registro-servidor";
 import { Abas } from "@/components/Abas";
 import { BotaoSair } from "@/components/BotaoSair";
 import { EquipeProvider } from "@/components/EquipeProvider";
+import { ChatProvider } from "@/components/chat/ChatProvider";
 
 export default async function EquipeLayout({ children }: { children: React.ReactNode }) {
   const s = await getServerSession(authOptions);
@@ -27,8 +28,10 @@ export default async function EquipeLayout({ children }: { children: React.React
           <BotaoSair />
         </div>
       </div>
-      <Abas abas={abasDe(funcao).map(({ href, rotulo }) => ({ href, rotulo }))} />
-      {children}
+      <ChatProvider>
+        <Abas abas={abasDe(funcao).map(({ href, rotulo }) => ({ href, rotulo }))} />
+        {children}
+      </ChatProvider>
     </EquipeProvider>
   );
 }

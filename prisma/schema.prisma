@@ -52,6 +52,7 @@ model Empresa {
   usuarios       Usuario[]
   registros      Registro[]
   previstos      Previsto[]
+  mensagens      Mensagem[]
 }
 
 model Usuario {
@@ -180,6 +181,22 @@ model Foto {
   criadoEm   DateTime @default(now())
 
   @@index([registroId])
+}
+
+// Chat geral entre escritorio e portaria (so no horario comercial).
+// Nome e funcao do autor ficam gravados: a mensagem continua legivel mesmo
+// que a conta seja desativada depois.
+model Mensagem {
+  id          String   @id @default(cuid())
+  empresaId   String
+  empresa     Empresa  @relation(fields: [empresaId], references: [id])
+  autorId     String
+  autorNome   String
+  autorFuncao Funcao
+  texto       String
+  criadoEm    DateTime @default(now())
+
+  @@index([empresaId, criadoEm])
 }
 
 model PushInscricao {
