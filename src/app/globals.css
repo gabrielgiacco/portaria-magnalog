@@ -40,6 +40,12 @@ body {
 h1, h2, h3 {
   @apply font-semi font-bold leading-tight;
 }
+@keyframes subir {
+  from { transform: translateY(28px); opacity: 0.6; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
 :focus-visible {
   outline: 3px solid #e8590c;
   outline-offset: 2px;

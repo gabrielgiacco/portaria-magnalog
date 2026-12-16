@@ -1,0 +1,27 @@
+// Regras do motorista transcritas da ficha da AGV (BPCP-FO-006 REV01, 07/07/2025),
+// adotadas pela Magnalog. Trechos cortados na foto original foram completados:
+// conferir com a ficha em papel. Depois do seed, quem edita e a aba Empresa.
+export const REGRAS_AGV = [
+  "Respeite as faixas de segurança (faixas de pedestres).",
+  "Ao entrar na eclusa, abaixe os faróis.",
+  "Não é permitida a entrada com shorts, roupas curtas, boné, camisa de clube esportivo ou chinelo.",
+  "Não é permitida a entrada de menores de 18 anos ou de esposa, exceto se a esposa for ajudante e estiver devidamente trajada e identificada com EPI.",
+  "Ao entrar na eclusa, porte a CNH oficial com foto para conferência da segurança patrimonial.",
+  "O vigilante fará uma vistoria na cabine do caminhão e no baú; favor acompanhar.",
+  "Se estiver com mais de dois ajudantes, os demais entram pela portaria normal.",
+  "Respeite a sinalização e as orientações de segurança e use sempre os EPIs indicados nas áreas, entre eles botina com bico de aço e blusão térmico para câmara fria. A liberação na câmara deve ser feita por um supervisor ou responsável.",
+  "A circulação é em sentido único, começando pela direita (anti-horário), com velocidade máxima de 20 km/h.",
+  "É expressamente proibido circular com as portas do baú abertas.",
+  "Cuidado ao encostar de ré nas docas, para não danificá-las.",
+  "É expressamente proibido ficar atrás do veículo durante o estacionamento na doca ou plataforma: há risco de prensagem pelo caminhão.",
+  "Proibido dormir dentro ou fora do caminhão.",
+  'Proibido fumar nas áreas internas da empresa, exceto no local chamado "fumódromo".',
+  "Proibido fazer refeições do lado de fora do caminhão ou na cozinha do caminhão.",
+  "Proibido circular com o caminhão nas áreas internas sem autorização.",
+  "Proibido utilizar as dependências da empresa (banco, refeitório, lanchonete).",
+  "Proibido filmar ou fotografar dentro da empresa.",
+  "Proibido sair da empresa sem os ajudantes que entraram no caminhão, mesmo havendo outro caminhão da mesma transportadora. Se for necessário, informe a operação para liberação por e-mail junto à segurança patrimonial.",
+  "Se precisar sair da empresa para fazer refeições, informe a operação para liberação por e-mail junto à segurança patrimonial.",
+  "Se precisar pernoitar na empresa, informe a operação para liberação por e-mail aos responsáveis e à segurança patrimonial.",
+  "Área de motoristas: lanchonete e local dedicado à higiene pessoal.",
+];

@@ -120,6 +120,10 @@ model Registro {
   editadoPor String?
   editadoEm  DateTime?
 
+  // Registro ficticio para demonstracao: aparece com a etiqueta "exemplo" e
+  // some de uma vez pelo botao da aba Empresa
+  exemplo Boolean @default(false)
+
   previstoId String?   @unique
   previsto   Previsto? @relation(fields: [previstoId], references: [id])
   fotos      Foto[]

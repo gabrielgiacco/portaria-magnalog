@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { REGRAS_AGV } from "./regras-agv";
 
 const prisma = new PrismaClient();
 
@@ -12,7 +13,7 @@ async function main() {
       slug: "magnalog",
       exigeLiberacao: true,
       setores: ["Recebimento", "Expedição", "Cross-docking"],
-      regras: [],
+      regras: REGRAS_AGV,
     },
   });
   console.log(`Empresa: ${empresa.nome} (${empresa.id})`);

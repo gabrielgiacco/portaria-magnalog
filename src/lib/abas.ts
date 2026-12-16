@@ -3,7 +3,8 @@ import type { Funcao } from "@prisma/client";
 // Quais abas cada funcao enxerga. Esconder a aba e conforto; quem barra de
 // verdade e o exigirSessao() de cada rota.
 export const ABAS: { href: string; rotulo: string; funcoes: Funcao[] }[] = [
-  { href: "/entrada", rotulo: "Entrada", funcoes: ["ADMIN", "PORTARIA"] },
+  // Como no artefato: o escritorio tambem registra entrada se precisar
+  { href: "/entrada", rotulo: "Entrada", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/patio", rotulo: "Pátio", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/historico", rotulo: "Histórico", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/previstos", rotulo: "Previstos", funcoes: ["ADMIN", "ESCRITORIO"] },
