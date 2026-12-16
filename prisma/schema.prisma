@@ -21,6 +21,9 @@ enum Funcao {
 enum StatusRegistro {
   PATIO
   LIBERADO
+  // Cavalo saiu e a carreta (ou bitrem) ficou guardada no patio
+  CARRETA
+  CARRETA_LIBERADA
   SAIU
 }
 
@@ -112,6 +115,22 @@ model Registro {
   libObs   String?
 
   ciencia DateTime?
+
+  // `saida` e a saida do cavalo. Se a carreta ficou guardada, a saida dela
+  // (retirada) vem depois, com nova liberacao e o cavalo que veio buscar.
+  carretaFicou      Boolean   @default(false)
+  bitremFicou       Boolean   @default(false)
+  libRetPorId       String?
+  libRetPor         String?
+  libRetEm          DateTime?
+  libRetObs         String?
+  retiradaEm        DateTime?
+  retiradaCavalo    String?
+  retiradaMotorista String?
+  retiradaLacres    String?
+  retiradaObs       String?
+  retiradaPorId     String?
+  retiradaPor       String?
 
   regPorId   String
   regPor     String

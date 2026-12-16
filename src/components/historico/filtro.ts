@@ -38,10 +38,10 @@ export function desdeDe(periodo: Periodo): Date {
 export function casaBusca(r: RegistroDTO, termo: string): boolean {
   const t = termo.trim().toLowerCase();
   if (!t) return true;
-  const textos = [r.motorista, r.transportadora, r.fornecedor, r.nf, r.doca, r.setor, r.agendamento];
+  const textos = [r.motorista, r.transportadora, r.fornecedor, r.nf, r.doca, r.setor, r.agendamento, r.retiradaMotorista];
   if (textos.some((c) => (c ?? "").toLowerCase().includes(t))) return true;
   const p = placaN(termo);
-  if (p && [r.placa, r.carreta, r.bitrem].some((c) => placaN(c).includes(p))) return true;
+  if (p && [r.placa, r.carreta, r.bitrem, r.retiradaCavalo].some((c) => placaN(c).includes(p))) return true;
   const digitos = termo.replace(/\D/g, "");
   return digitos.length >= 3 && cpfN(r.cpf).includes(digitos);
 }

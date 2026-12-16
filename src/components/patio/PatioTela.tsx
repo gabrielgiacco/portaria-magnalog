@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { CardCarreta } from "@/components/patio/CardCarreta";
 import { CardVeiculo } from "@/components/patio/CardVeiculo";
 import { DetalheRegistro, type ModoDetalhe } from "@/components/registro/DetalheRegistro";
 import { useEquipe } from "@/components/EquipeProvider";
 import { useRegistros } from "@/hooks/useRegistros";
-import type { RegistroDTO } from "@/lib/registro-tipos";
+import { guardada, type RegistroDTO } from "@/lib/registro-tipos";
 
 type Grupo = { titulo: string; itens: RegistroDTO[] };
 
@@ -29,16 +30,24 @@ export function PatioTela() {
     [lista],
   );
 
+  // Carretas guardadas (o cavalo ja saiu) ficam numa secao propria, mais antigas primeiro pela saida do cavalo.
+  const carretas = useMemo(
+    () => (lista ? lista.filter(guardada).sort((a, b) => new Date(a.saida!).getTime() - new Date(b.saida!).getTime()) : []),
+    [lista],
+  );
+
   const grupos = useMemo<Grupo[]>(() => {
     if (!ordenada) return [];
-    if (!exige) return [{ titulo: "No pátio", itens: ordenada }];
+    const caminhoes = ordenada.filter((r) => !guardada(r));
+    if (!exige) return [{ titulo: "No pátio", itens: caminhoes }];
     return [
-      { titulo: "Aguardando liberação do escritório", itens: ordenada.filter((r) => r.status === "PATIO") },
-      { titulo: "Liberados para sair", itens: ordenada.filter((r) => r.status === "LIBERADO") },
+      { titulo: "Aguardando liberação do escritório", itens: caminhoes.filter((r) => r.status === "PATIO") },
+      { titulo: "Liberados para sair", itens: caminhoes.filter((r) => r.status === "LIBERADO") },
     ];
   }, [ordenada, exige]);
 
   const aguardando = exige && ordenada ? ordenada.filter((r) => r.status === "PATIO").length : 0;
+  const veiculos = ordenada ? ordenada.length - carretas.length : 0;
   const total = ordenada?.length ?? 0;
 
   return (
@@ -47,8 +56,9 @@ export function PatioTela() {
         <h2 className="text-[26px]">No pátio agora</h2>
         {ordenada && (
           <span className="tag tag-p">
-            {total} {total === 1 ? "veículo" : "veículos"}
+            {veiculos} {veiculos === 1 ? "veículo" : "veículos"}
             {aguardando > 0 && ` · ${aguardando} aguardando liberação`}
+            {carretas.length > 0 && ` · ${carretas.length} ${carretas.length === 1 ? "carreta guardada" : "carretas guardadas"}`}
           </span>
         )}
       </div>
@@ -83,6 +93,26 @@ export function PatioTela() {
               </div>
             </section>
           ))
+      )}
+
+      {carretas.length > 0 && (
+        <section className="mb-6">
+          <h3 className="mb-[10px] text-[15px] font-semibold text-mu">Carretas guardadas no pátio (o cavalo já saiu)</h3>
+          <div className="grid gap-[14px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
+            {carretas.map((r) => (
+              <CardCarreta
+                key={r.id}
+                r={r}
+                agora={agora}
+                exige={exige}
+                ehEscritorio={ehEscritorio}
+                onDetalhes={() => setSel({ r, modo: "detalhe" })}
+                onLiberar={() => setSel({ r, modo: "liberar" })}
+                onRetirada={() => setSel({ r, modo: "retirada" })}
+              />
+            ))}
+          </div>
+        </section>
       )}
 
       <DetalheRegistro r={sel?.r ?? null} modo={sel?.modo} onFechar={fechar} onMudou={recarregar} />

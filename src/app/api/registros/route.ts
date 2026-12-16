@@ -7,7 +7,7 @@ import type { EntradaInput } from "@/lib/registro-tipos";
 const MAX = 2000;
 
 /**
- * GET /api/registros?escopo=patio        -> quem esta dentro (PATIO ou LIBERADO)
+ * GET /api/registros?escopo=patio        -> quem esta dentro (caminhao ou carreta guardada)
  * GET /api/registros?desde=<ISO>         -> entradas a partir da data (historico)
  */
 export function GET(req: Request) {
@@ -16,7 +16,7 @@ export function GET(req: Request) {
     const q = new URL(req.url).searchParams;
     const where: Prisma.RegistroWhereInput = { empresaId: eu.empresaId };
     if (q.get("escopo") === "patio") {
-      where.status = { in: ["PATIO", "LIBERADO"] };
+      where.status = { not: "SAIU" };
     } else {
       const desde = new Date(q.get("desde") || Date.now() - 30 * 864e5);
       if (isNaN(desde.getTime())) throw new ErroHttp(400, "Data inválida.");

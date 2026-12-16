@@ -2,7 +2,8 @@
 // Prisma em runtime: este arquivo roda no navegador.
 
 export type Operacao = "DESCARGA" | "COLETA";
-export type Status = "PATIO" | "LIBERADO" | "SAIU";
+// CARRETA / CARRETA_LIBERADA: o cavalo saiu e a carreta ficou guardada no patio
+export type Status = "PATIO" | "LIBERADO" | "CARRETA" | "CARRETA_LIBERADA" | "SAIU";
 
 export const NOME_OPERACAO: Record<Operacao, string> = { DESCARGA: "Descarga", COLETA: "Coleta" };
 
@@ -51,6 +52,17 @@ export type RegistroDTO = {
   libEm: string | null;
   libObs: string | null;
   ciencia: string | null;
+  carretaFicou: boolean;
+  bitremFicou: boolean;
+  libRetPor: string | null;
+  libRetEm: string | null;
+  libRetObs: string | null;
+  retiradaEm: string | null;
+  retiradaCavalo: string | null;
+  retiradaMotorista: string | null;
+  retiradaLacres: string | null;
+  retiradaObs: string | null;
+  retiradaPor: string | null;
   regPor: string;
   saidaPor: string | null;
   editadoPor: string | null;
@@ -78,7 +90,9 @@ export type EmpresaDTO = {
 /** O que o motorista ve: sem CPF completo, RG, CNH, telefone, observacoes ou fotos. */
 export type ComprovanteMotorista = Pick<
   RegistroDTO,
-  "id" | "placa" | "motorista" | "operacao" | "transportadora" | "fornecedor" | "setor" | "doca" | "nf" | "status" | "entrada" | "saida" | "libPor" | "libEm" | "libObs" | "ciencia" | "exemplo"
+  | "id" | "placa" | "carreta" | "bitrem" | "motorista" | "operacao" | "transportadora" | "fornecedor" | "setor" | "doca" | "nf"
+  | "status" | "entrada" | "saida" | "libPor" | "libEm" | "libObs" | "ciencia" | "exemplo"
+  | "carretaFicou" | "bitremFicou" | "retiradaEm" | "retiradaCavalo"
 >;
 
 export type ConsultaMotorista = {
@@ -88,6 +102,23 @@ export type ConsultaMotorista = {
 
 export const dentro = (r: { status: Status }) => r.status !== "SAIU";
 
-/** Pode registrar a saida agora? */
+/** Pode registrar a saida do cavalo agora? */
 export const podeSair = (r: { status: Status }, exigeLiberacao: boolean) =>
   r.status === "LIBERADO" || (r.status === "PATIO" && !exigeLiberacao);
+
+/** Cavalo ja saiu e a carreta segue guardada no patio? */
+export const guardada = (r: { status: Status }) => r.status === "CARRETA" || r.status === "CARRETA_LIBERADA";
+
+/** Pode registrar a retirada da carreta guardada agora? (precisa de nova liberacao) */
+export const podeRetirar = (r: { status: Status }, exigeLiberacao: boolean) =>
+  r.status === "CARRETA_LIBERADA" || (r.status === "CARRETA" && !exigeLiberacao);
+
+/** Placas que ficaram guardadas no patio quando o cavalo saiu. */
+export const placasGuardadas = (r: { carreta: string | null; bitrem: string | null; carretaFicou: boolean; bitremFicou: boolean }) =>
+  [r.carretaFicou && r.carreta, r.bitremFicou && r.bitrem].filter((p): p is string => !!p);
+
+/** Corpo de POST /api/registros/[id]/saida */
+export type SaidaInput = { lacresSai?: string; obsSai?: string; saida?: string; ficaram?: ("carreta" | "bitrem")[] };
+
+/** Corpo de POST /api/registros/[id]/retirada */
+export type RetiradaInput = { cavalo: string; motorista: string; lacres?: string; obs?: string; saida?: string };

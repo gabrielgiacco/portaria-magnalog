@@ -8,12 +8,13 @@ import { QrCode, linkMotorista } from "@/components/ui/QrCode";
 import { useToast } from "@/components/ui/Toast";
 import { Comprovante } from "@/components/registro/Comprovante";
 import { ExcluirConfirma, LiberarForm, SaidaForm } from "@/components/registro/Formularios";
+import { RetiradaForm } from "@/components/registro/Retirada";
 import { api } from "@/lib/api";
 import { cpfF } from "@/lib/cpf";
 import { fD, fT } from "@/lib/formato";
-import { dentro, podeSair, type RegistroDTO } from "@/lib/registro-tipos";
+import { guardada, placasGuardadas, podeRetirar, podeSair, type RegistroDTO } from "@/lib/registro-tipos";
 
-export type ModoDetalhe = "detalhe" | "liberar" | "saida" | "excluir" | "qr";
+export type ModoDetalhe = "detalhe" | "liberar" | "saida" | "retirada" | "excluir" | "qr";
 
 /**
  * Folha de um registro: comprovante, todos os dados e as acoes que a funcao
@@ -53,6 +54,7 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
 
   if (modo === "liberar") return <LiberarForm r={r} onFeito={feito} />;
   if (modo === "saida") return <SaidaForm r={r} onFeito={feito} />;
+  if (modo === "retirada") return <RetiradaForm r={r} onFeito={feito} />;
   if (modo === "excluir") return <ExcluirConfirma r={r} onFeito={feito} onCancelar={() => setModo("detalhe")} />;
   if (modo === "qr") {
     return (
@@ -75,7 +77,13 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
     }
   }
 
-  const pode = podeSair(r, empresa.exigeLiberacao);
+  const exige = empresa.exigeLiberacao;
+  // Caminhao inteiro ainda dentro (PATIO/LIBERADO) x carreta guardada depois que o cavalo saiu.
+  const caminhao = r.status === "PATIO" || r.status === "LIBERADO";
+  const carreta = guardada(r);
+  const pode = podeSair(r, exige);
+  const podeRet = podeRetirar(r, exige);
+  const quando = (em: string | null) => (em ? `${fD(em)} às ${fT(em)}` : "");
   const kv = [
     ["Carreta", r.carreta],
     ["Bitrem", r.bitrem],
@@ -93,6 +101,14 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
     ["Obs. da saída", r.obsSai],
     ["Registrado por", r.regPor],
     ["Saída registrada por", r.saidaPor],
+    ["Carreta que ficou no pátio", placasGuardadas(r).join(" e ")],
+    ["Retirada liberada por", r.libRetPor && `${r.libRetPor} em ${quando(r.libRetEm)}${r.libRetObs ? ` · ${r.libRetObs}` : ""}`],
+    ["Carreta retirada em", quando(r.retiradaEm)],
+    ["Cavalo da retirada", r.retiradaCavalo],
+    ["Motorista da retirada", r.retiradaMotorista],
+    ["Lacres na retirada", r.retiradaLacres],
+    ["Obs. da retirada", r.retiradaObs],
+    ["Retirada registrada por", r.retiradaPor],
     ["Editado por", r.editadoPor && r.editadoEm && `${r.editadoPor} em ${fD(r.editadoEm)} ${fT(r.editadoEm)}`],
     ["Ciência das regras", r.ciencia ? `Confirmada pelo motorista em ${fD(r.ciencia)} às ${fT(r.ciencia)}` : "Ainda não confirmada"],
   ].filter((x): x is [string, string] => !!x[1]);
@@ -109,11 +125,17 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
         ))}
       </dl>
       <div className="mt-4 flex flex-wrap gap-[10px] [&>.btn]:flex-[1_1_150px]">
-        {dentro(r) && !pode && (ehEscritorio
+        {caminhao && !pode && (ehEscritorio
           ? <button className="btn btn-k" onClick={() => setModo("liberar")}>Liberar saída</button>
           : <button className="btn btn-o" disabled>Aguardando liberação</button>)}
-        {dentro(r) && pode && <button className="btn btn-o" onClick={() => setModo("saida")}>Registrar saída</button>}
-        {r.status === "LIBERADO" && ehEscritorio && <button className="btn btn-g" onClick={desfazer} disabled={ocupado}>Desfazer liberação</button>}
+        {caminhao && pode && <button className="btn btn-o" onClick={() => setModo("saida")}>Registrar saída</button>}
+        {carreta && !podeRet && (ehEscritorio
+          ? <button className="btn btn-k" onClick={() => setModo("liberar")}>Liberar retirada da carreta</button>
+          : <button className="btn btn-o" disabled>Carreta aguardando liberação</button>)}
+        {carreta && podeRet && <button className="btn btn-o" onClick={() => setModo("retirada")}>Registrar retirada da carreta</button>}
+        {(r.status === "LIBERADO" || r.status === "CARRETA_LIBERADA") && ehEscritorio && (
+          <button className="btn btn-g" onClick={desfazer} disabled={ocupado}>Desfazer liberação</button>
+        )}
         <button className="btn btn-g" onClick={() => setModo("qr")}>QR do motorista</button>
         <button className="btn btn-g" onClick={() => router.push(`/entrada?editar=${r.id}`)}>Editar</button>
         {ehEscritorio && <button className="btn btn-r" onClick={() => setModo("excluir")}>Excluir</button>}

@@ -5,6 +5,8 @@ import type { Status } from "@/lib/registro-tipos";
 export function StatusTag({ status, exigeLiberacao }: { status: Status; exigeLiberacao: boolean }) {
   if (status === "SAIU") return <span className="tag tag-k">Saiu</span>;
   if (status === "LIBERADO") return <span className="tag tag-k">Liberado p/ saída</span>;
+  if (status === "CARRETA_LIBERADA") return <span className="tag tag-k">Carreta liberada p/ retirada</span>;
+  if (status === "CARRETA") return <span className="tag tag-p">{exigeLiberacao ? "Carreta aguardando liberação" : "Carreta guardada"}</span>;
   return <span className="tag tag-p">{exigeLiberacao ? "Aguardando liberação" : "No pátio"}</span>;
 }
 

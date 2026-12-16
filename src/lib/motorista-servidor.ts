@@ -32,9 +32,10 @@ export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa
     orderBy: { entrada: "desc" },
     take: 10,
     select: {
-      id: true, placa: true, motorista: true, operacao: true, transportadora: true, fornecedor: true,
+      id: true, placa: true, carreta: true, bitrem: true, motorista: true, operacao: true, transportadora: true, fornecedor: true,
       setor: true, doca: true, nf: true, status: true, entrada: true, saida: true,
       libPor: true, libEm: true, libObs: true, ciencia: true, exemplo: true,
+      carretaFicou: true, bitremFicou: true, retiradaEm: true, retiradaCavalo: true,
     },
   });
   await registrarTentativa("MOTORISTA", cpf, ip, regs.length > 0);
@@ -43,6 +44,13 @@ export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa
   const iso = (d: Date | null) => (d ? d.toISOString() : null);
   return {
     empresa: serializarEmpresa(empresa),
-    registros: regs.map((r) => ({ ...r, entrada: r.entrada.toISOString(), saida: iso(r.saida), libEm: iso(r.libEm), ciencia: iso(r.ciencia) })),
+    registros: regs.map((r) => ({
+      ...r,
+      entrada: r.entrada.toISOString(),
+      saida: iso(r.saida),
+      libEm: iso(r.libEm),
+      ciencia: iso(r.ciencia),
+      retiradaEm: iso(r.retiradaEm),
+    })),
   };
 }

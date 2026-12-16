@@ -1,7 +1,7 @@
 import { Placa } from "@/components/Placa";
 import { Carimbo, StatusTag, TagExemplo } from "@/components/registro/Status";
 import { fDY, fDur, fT } from "@/lib/formato";
-import { NOME_OPERACAO, type ComprovanteMotorista } from "@/lib/registro-tipos";
+import { NOME_OPERACAO, placasGuardadas, type ComprovanteMotorista } from "@/lib/registro-tipos";
 
 /**
  * O comprovante em forma de bilhete (como no artefato): placa, entrada x saida
@@ -9,7 +9,8 @@ import { NOME_OPERACAO, type ComprovanteMotorista } from "@/lib/registro-tipos";
  * equipe (detalhe) e para o motorista.
  */
 export function Comprovante({ r, empresa, exigeLiberacao }: { r: ComprovanteMotorista; empresa: string; exigeLiberacao: boolean }) {
-  const mostraCarimbo = !!r.libEm || (r.status !== "SAIU" && exigeLiberacao);
+  const mostraCarimbo = !!r.libEm || ((r.status === "PATIO" || r.status === "LIBERADO") && exigeLiberacao);
+  const guardadas = placasGuardadas(r);
   const dados = [
     ["Motorista", r.motorista],
     ["Transportadora", r.transportadora],
@@ -36,18 +37,39 @@ export function Comprovante({ r, empresa, exigeLiberacao }: { r: ComprovanteMoto
           <strong className="whitespace-nowrap font-semi text-[clamp(32px,10vw,44px)] font-bold leading-[1.05]">{fT(r.entrada)}</strong>
         </div>
         <div className="border-l border-ln px-4 py-[14px]">
-          <small className="block text-[13px] font-semibold text-mu">Saída{r.saida ? ` · ${fDY(r.saida)}` : ""}</small>
+          <small className="block text-[13px] font-semibold text-mu">
+            {guardadas.length ? "Saída do cavalo" : "Saída"}
+            {r.saida ? ` · ${fDY(r.saida)}` : ""}
+          </small>
           <strong className="whitespace-nowrap font-semi text-[clamp(32px,10vw,44px)] font-bold leading-[1.05]">{r.saida ? fT(r.saida) : "—"}</strong>
         </div>
       </div>
 
       <div className="px-4 pb-[14px] text-[15px]">
         {r.saida ? (
-          <>Permanência: <b>{fDur(+new Date(r.saida) - +new Date(r.entrada))}</b></>
+          <>Permanência{guardadas.length ? " do cavalo" : ""}: <b>{fDur(+new Date(r.saida) - +new Date(r.entrada))}</b></>
         ) : (
           <>No pátio há <b>{fDur(Date.now() - +new Date(r.entrada))}</b></>
         )}
       </div>
+
+      {guardadas.length > 0 && (
+        <div className="mx-4 mb-[14px] rounded-xl bg-orb px-3 py-2 text-[15px] text-ort">
+          {r.retiradaEm ? (
+            <>
+              {guardadas.length > 1 ? "Carretas" : "Carreta"} <b>{guardadas.join(" e ")}</b> {guardadas.length > 1 ? "ficaram" : "ficou"} no pátio e{" "}
+              {guardadas.length > 1 ? "saíram" : "saiu"} em <b>{fDY(r.retiradaEm)} às {fT(r.retiradaEm)}</b>
+              {r.retiradaCavalo && <> com o cavalo <b>{r.retiradaCavalo}</b></>}.
+            </>
+          ) : (
+            <>
+              Só o cavalo saiu. {guardadas.length > 1 ? "Carretas" : "Carreta"} <b>{guardadas.join(" e ")}</b>{" "}
+              {guardadas.length > 1 ? "seguem guardadas" : "segue guardada"} no pátio
+              {r.saida && <> há <b>{fDur(Date.now() - +new Date(r.saida))}</b></>}.
+            </>
+          )}
+        </div>
+      )}
 
       {mostraCarimbo && (
         <div className="flex flex-wrap items-center gap-[14px] border-t border-ln px-4 py-[14px]">

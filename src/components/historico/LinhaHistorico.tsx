@@ -3,13 +3,21 @@
 import { Placa } from "@/components/Placa";
 import { StatusTag, TagExemplo } from "@/components/registro/Status";
 import { fD, fDur, fT } from "@/lib/formato";
-import { dentro, type RegistroDTO } from "@/lib/registro-tipos";
+import { dentro, guardada, type RegistroDTO } from "@/lib/registro-tipos";
 
 /** Uma linha do historico. Toda a linha abre o detalhe. */
 export function LinhaHistorico({ r, exige, onAbrir }: { r: RegistroDTO; exige: boolean; onAbrir: () => void }) {
   const e = new Date(r.entrada);
   const s = r.saida ? new Date(r.saida) : null;
-  const tempo = s ? `${fT(s)} · ${fDur(s.getTime() - e.getTime())}` : "no pátio";
+  const ret = r.retiradaEm ? new Date(r.retiradaEm) : null;
+  // Quando so o cavalo saiu, a linha diz isso, e depois diz quando a carreta foi retirada.
+  const tempo = !s
+    ? "no pátio"
+    : guardada(r)
+      ? `cavalo ${fT(s)} · carreta segue no pátio`
+      : ret
+        ? `cavalo ${fT(s)} · carreta ${fD(ret)} ${fT(ret)}`
+        : `${fT(s)} · ${fDur(s.getTime() - e.getTime())}`;
 
   return (
     <button

@@ -16,6 +16,8 @@ export function serializar(r: Registro): RegistroDTO {
     libEm: iso(r.libEm),
     ciencia: iso(r.ciencia),
     editadoEm: iso(r.editadoEm),
+    libRetEm: iso(r.libRetEm),
+    retiradaEm: iso(r.retiradaEm),
   } as RegistroDTO;
 }
 

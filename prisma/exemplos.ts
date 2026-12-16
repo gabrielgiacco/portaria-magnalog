@@ -1,5 +1,6 @@
 // Cria registros de EXEMPLO (marcados exemplo=true) para ver o sistema
-// funcionando: 2 aguardando liberacao, 1 liberado, 3 que ja sairam.
+// funcionando: 2 aguardando liberacao, 1 liberado, 3 que ja sairam,
+// 1 carreta guardada (so o cavalo saiu) e 1 bitrem retirado depois.
 // Rodar: npm run db:exemplos   (apaga os exemplos anteriores antes)
 // Some tudo pelo botao "Apagar exemplos" da aba Empresa.
 import { PrismaClient, type Prisma } from "@prisma/client";
@@ -15,6 +16,10 @@ const BASE = [
   { placa: "BRA2E19", motorista: "Roberto Ferreira", cpf: "87748248800", transportadora: "TransMinas", fornecedor: "BRF", operacao: "COLETA", setor: "Expedição", doca: "5", nf: "300114", lacres: "sem" },
   { placa: "PQR9D07", motorista: "Luiz Henrique Souza", cpf: "15350946056", transportadora: "Expresso Paulista", fornecedor: "Nestlé Brasil", operacao: "DESCARGA", setor: "Recebimento", doca: "2", nf: "184377", lacres: "com", lacresEnt: "ML 004498" },
   { placa: "STU5A62", motorista: "Carla Mendes", cpf: "05357318093", transportadora: "Rodo Sul Cargas", fornecedor: "Ambev", operacao: "COLETA", setor: "Expedição", doca: "6", nf: "76990", lacres: "sem" },
+  // So o cavalo saiu: a carreta segue guardada no patio
+  { placa: "GHI6B52", motorista: "Paulo Roberto Dias", cpf: "98765432100", transportadora: "TransMinas", fornecedor: "BRF", operacao: "DESCARGA", setor: "Recebimento", doca: "4", nf: "300290", lacres: "com", lacresEnt: "BR 12077", carreta: "CAR1R01" },
+  // Bitrem: so o cavalo saiu, e no dia seguinte outro cavalo buscou a carreta
+  { placa: "JKL8C11", motorista: "Sérgio Almeida", cpf: "12345678909", transportadora: "Expresso Paulista", fornecedor: "Unilever", operacao: "DESCARGA", setor: "Cross-docking", doca: "1", nf: "552011", lacres: "sem", carreta: "BIT2A10", bitrem: "BIT2A11" },
 ] as const;
 
 async function main() {
@@ -25,14 +30,34 @@ async function main() {
   const apagados = await prisma.registro.deleteMany({ where: { empresaId: empresa.id, exemplo: true } });
 
   // [entrou ha X min, status, liberado ha Y min, saiu ha Z min, ciencia]
-  const linha: [number, "PATIO" | "LIBERADO" | "SAIU", number | null, number | null, boolean][] = [
+  const linha: [number, "PATIO" | "LIBERADO" | "SAIU" | "CARRETA", number | null, number | null, boolean][] = [
     [95, "PATIO", null, null, true],
     [25, "PATIO", null, null, false],
     [140, "LIBERADO", 12, null, true],
     [300, "SAIU", 215, 200, true],
     [26 * 60, "SAIU", 24 * 60, 23 * 60 + 40, false],
     [3 * 24 * 60, "SAIU", 3 * 24 * 60 - 80, 3 * 24 * 60 - 95, true],
+    [8 * 60, "CARRETA", 6 * 60, 6 * 60 - 10, true],
+    [2 * 24 * 60, "SAIU", 2 * 24 * 60 - 90, 2 * 24 * 60 - 100, true],
   ];
+  // Campos de carreta guardada / retirada por indice
+  const extra: Record<number, Partial<Prisma.RegistroUncheckedCreateInput>> = {
+    6: { carretaFicou: true },
+    7: {
+      carretaFicou: true,
+      bitremFicou: true,
+      libRetPorId: autor.id,
+      libRetPor: "Escritório (exemplo)",
+      libRetEm: min(26 * 60),
+      libRetObs: "Transportadora confirmou a troca de cavalo",
+      retiradaEm: min(25 * 60),
+      retiradaCavalo: "MNO4D90",
+      retiradaMotorista: "Fábio Nogueira",
+      retiradaLacres: "EP 55102",
+      retiradaPorId: autor.id,
+      retiradaPor: "Portaria (exemplo)",
+    },
+  };
 
   for (const [i, b] of BASE.entries()) {
     const [ent, status, lib, sai, ciencia] = linha[i];
@@ -48,6 +73,7 @@ async function main() {
       ciencia: ciencia ? min(ent - 5) : null,
       ...(lib !== null && { libPorId: autor.id, libPor: "Escritório (exemplo)", libEm: min(lib), libObs: "Descarga conferida, canhoto assinado" }),
       ...(sai !== null && { saida: min(sai), saidaPorId: autor.id, saidaPor: "Portaria (exemplo)" }),
+      ...extra[i],
     };
     await prisma.registro.create({ data });
   }
