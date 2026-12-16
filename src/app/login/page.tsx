@@ -4,6 +4,7 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Placa } from "@/components/Placa";
+import { CampoSenha } from "@/components/CampoSenha";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function LoginPage() {
             </label>
             <label>
               <span className="rotulo">Senha</span>
-              <input name="senha" type="password" className="campo" autoComplete="current-password" />
+              <CampoSenha name="senha" autoComplete="current-password" />
             </label>
             <button className="btn w-full" disabled={enviando}>
               {enviando ? "Aguarde…" : "Entrar"}
