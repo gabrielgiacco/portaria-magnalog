@@ -2,20 +2,25 @@ import { prisma } from "@/lib/prisma";
 import { exigirSessao, responder } from "@/lib/sessao";
 import { placaN, placaValida } from "@/lib/placa";
 import { CAMPOS_AGREGADO } from "@/lib/agregado";
+import { montarDadosPlaca } from "@/lib/placa-conhecida";
+import type { DadosPlaca } from "@/lib/placa-conhecida";
+
+const VAZIO: DadosPlaca = { veiculo: null, motoristas: [], agregado: null };
 
 /**
- * GET /api/registros/ultimo?placa=ABC1D23 -> dados da ultima entrada dessa
- * placa (para "Preencher") e o cadastro de agregado dela, se houver.
+ * GET /api/registros/ultimo?placa=ABC1D23 -> motoristas que ja entraram com
+ * essa placa, o veiculo da ultima entrada e o cadastro de agregado dela.
  */
 export function GET(req: Request) {
   return responder(async () => {
     const eu = await exigirSessao();
     const placa = placaN(new URL(req.url).searchParams.get("placa"));
-    if (!placaValida(placa)) return { ultimo: null, agregado: null };
-    const [r, agregado] = await Promise.all([
-      prisma.registro.findFirst({
+    if (!placaValida(placa)) return VAZIO;
+    const [regs, agregado] = await Promise.all([
+      prisma.registro.findMany({
         where: { empresaId: eu.empresaId, placa },
         orderBy: { entrada: "desc" },
+        take: 300,
         select: {
           entrada: true, motorista: true, cpf: true, rg: true, cnh: true, telefone: true,
           carreta: true, bitrem: true, transportadora: true,
@@ -26,6 +31,6 @@ export function GET(req: Request) {
         select: CAMPOS_AGREGADO,
       }),
     ]);
-    return { ultimo: r ? { ...r, entrada: r.entrada.toISOString() } : null, agregado };
+    return montarDadosPlaca(regs, agregado);
   });
 }

@@ -1,23 +1,20 @@
 import { Placa } from "@/components/Placa";
 import { placaMask } from "@/lib/placa";
-import { fD } from "@/lib/formato";
 import type { AgregadoDTO } from "@/lib/agregado";
-import type { Form, UltimoRegistro } from "./tipos";
+import type { Form } from "./tipos";
 import { Campo, Grade, Secao, ligar } from "./Campos";
 import type { SetCampo } from "./Campos";
 
 export function SecaoVeiculo({
   form,
   set,
-  sugestao,
   agregado,
-  onPreencher,
+  novo,
 }: {
   form: Form;
   set: SetCampo;
-  sugestao: UltimoRegistro | null;
   agregado: AgregadoDTO | null;
-  onPreencher: () => void;
+  novo: boolean; // cadastro novo: o cursor ja comeca na placa
 }) {
   const placaProps = { autoComplete: "off", autoCapitalize: "characters", spellCheck: false } as const;
   return (
@@ -29,6 +26,7 @@ export function SecaoVeiculo({
             {...ligar(form, set, "placa")}
             className="campo font-cond text-[20px] tracking-[.08em]"
             placeholder="ABC1D23"
+            autoFocus={novo}
             onChange={(e) => set("placa", placaMask(e.target.value))}
           />
         </Campo>
@@ -40,7 +38,7 @@ export function SecaoVeiculo({
           <div className="rounded-[12px] bg-okb p-3 text-okt" role="status">
             <b className="block text-[17px]">✓ Agregado autorizado</b>
             <span className="text-sm">
-              {agregado.motorista} · dados do motorista preenchidos, só confira.
+              {agregado.motorista} · cadastro do escritório.
             </span>
           </div>
         ) : (
@@ -51,18 +49,6 @@ export function SecaoVeiculo({
             </span>
           </div>
         ))}
-
-      {sugestao && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-orb p-3">
-          <p className="text-sm">
-            Essa placa entrou em <b>{fD(sugestao.entrada)}</b> com <b>{sugestao.motorista}</b>
-            {sugestao.transportadora && <> · {sugestao.transportadora}</>}.
-          </p>
-          <button type="button" className="btn btn-g min-h-[44px]" onClick={onPreencher}>
-            Preencher
-          </button>
-        </div>
-      )}
 
       <Grade>
         <Campo rotulo="Placa da carreta">

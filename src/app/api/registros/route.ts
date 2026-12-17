@@ -41,7 +41,8 @@ export function POST(req: Request) {
       return serializar(ja);
     }
 
-    const d = validarEntrada(b);
+    // Dia e hora da entrada sao sempre os do servidor no momento do registro
+    const d = validarEntrada({ ...b, entrada: "" });
     const r = await prisma.registro.create({
       data: { ...d, clientId, empresaId: eu.empresaId, status: "PATIO", regPorId: eu.id, regPor: eu.nome },
     });

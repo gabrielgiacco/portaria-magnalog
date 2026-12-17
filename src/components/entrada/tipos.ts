@@ -5,20 +5,7 @@ import type { CampoTexto, Operacao } from "@/lib/registro-tipos";
 export type Form = Record<CampoTexto, string> & {
   operacao: Operacao | "";
   lacres: "com" | "sem" | "";
-  entrada: string; // valor do datetime-local; vazio = agora
-};
-
-/** Ultimo registro da mesma placa, para o botao "Preencher". */
-export type UltimoRegistro = {
-  entrada: string;
-  motorista: string;
-  cpf: string;
-  rg: string | null;
-  cnh: string | null;
-  telefone: string | null;
-  carreta: string | null;
-  bitrem: string | null;
-  transportadora: string | null;
+  entrada: string; // datetime-local, so na edicao; no cadastro novo vale a hora de salvar
 };
 
 export function formVazio(): Form {

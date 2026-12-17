@@ -5,8 +5,8 @@ import type { CampoTexto, EntradaInput, RegistroDTO } from "@/lib/registro-tipos
 import { cpfF, cpfValido } from "@/lib/cpf";
 import { placaValida } from "@/lib/placa";
 import { paraInput } from "@/lib/formato";
-import type { AgregadoDTO } from "@/lib/agregado";
-import type { Form, UltimoRegistro } from "./tipos";
+import type { DadosPlaca, MotoristaConhecido } from "@/lib/placa-conhecida";
+import type { Form } from "./tipos";
 import { formVazio } from "./tipos";
 
 /** Primeiro erro encontrado, na ordem em que a guarita le o formulario. */
@@ -18,7 +18,7 @@ export function validarForm(f: Form): string | null {
   return null;
 }
 
-/** Corpo do POST e do PATCH. A data vazia significa "agora" no servidor. */
+/** Corpo do POST e do PATCH. No cadastro novo o servidor grava a hora de agora. */
 export function paraCorpo(f: Form): EntradaInput {
   const c: Partial<Record<CampoTexto, string>> = {};
   for (const k of CAMPOS_TEXTO) c[k] = f[k];
@@ -38,33 +38,54 @@ export function paraForm(r: RegistroDTO): Form {
   return f;
 }
 
-/** Placa de agregado autorizado: preenche o motorista dele (so campos vazios). */
-export function preencherAgregado(f: Form, a: AgregadoDTO): Form {
-  return completar(f, [
-    ["motorista", a.motorista],
-    ["cpf", cpfF(a.cpf)],
-    ["telefone", a.telefone],
-    ["transportadora", "Agregado"],
-  ]);
-}
+const CAMPOS_MOTORISTA = ["motorista", "cpf", "rg", "cnh", "telefone"] as const;
 
-function completar(f: Form, pares: [CampoTexto, string | null][]): Form {
+/** Valores que o sistema preencheu sozinho, para desfazer se a placa mudar. */
+export type Auto = Partial<Record<CampoTexto, string>>;
+
+/** Placa trocada: limpa o que foi preenchido sozinho e o porteiro nao mexeu. */
+export function desfazerAuto(f: Form, auto: Auto): Form {
   const n = { ...f };
-  for (const [k, v] of pares) if (v && !f[k].trim()) n[k] = v;
+  for (const [k, v] of Object.entries(auto) as [CampoTexto, string][]) if (n[k] === v) n[k] = "";
   return n;
 }
 
-/** Preenche so o que ainda esta vazio. Nunca apaga o que a pessoa digitou. */
-export function preencherVazios(f: Form, u: UltimoRegistro): Form {
-  const pares: [CampoTexto, string | null][] = [
-    ["carreta", u.carreta],
-    ["bitrem", u.bitrem],
-    ["motorista", u.motorista],
-    ["cpf", u.cpf ? cpfF(u.cpf) : null],
-    ["rg", u.rg],
-    ["cnh", u.cnh],
-    ["telefone", u.telefone],
-    ["transportadora", u.transportadora],
-  ];
-  return completar(f, pares);
+function dadosMotorista(m: MotoristaConhecido | null): [CampoTexto, string][] {
+  if (!m) return CAMPOS_MOTORISTA.map((k) => [k, ""]);
+  return [["motorista", m.motorista], ["cpf", cpfF(m.cpf)], ["rg", m.rg ?? ""], ["cnh", m.cnh ?? ""], ["telefone", m.telefone ?? ""]];
+}
+
+/**
+ * Placa conhecida: preenche o veiculo da ultima vez e, se so um motorista ja
+ * entrou com ela, o motorista tambem. Com varios, o porteiro escolhe.
+ * Nunca apaga o que a pessoa digitou.
+ */
+export function preencherPlaca(f: Form, d: DadosPlaca): { form: Form; auto: Auto; escolhido: string | null } {
+  const v = d.veiculo;
+  const pares: [CampoTexto, string][] = v
+    ? [["carreta", v.carreta ?? ""], ["bitrem", v.bitrem ?? ""], ["transportadora", v.transportadora ?? ""]]
+    : [];
+  const unico = d.motoristas.length === 1 ? d.motoristas[0] : null;
+  if (unico) pares.push(...dadosMotorista(unico));
+  const form = { ...f };
+  const auto: Auto = {};
+  for (const [k, val] of pares) {
+    if (val && !f[k].trim()) {
+      form[k] = val;
+      auto[k] = val;
+    }
+  }
+  return { form, auto, escolhido: unico ? unico.cpf : null };
+}
+
+/** Motorista tocado na lista (ou null = "Outro motorista", campos limpos). */
+export function escolherMotorista(f: Form, m: MotoristaConhecido | null, auto: Auto): { form: Form; auto: Auto } {
+  const form = { ...f };
+  const novo: Auto = { ...auto };
+  for (const [k, val] of dadosMotorista(m)) {
+    form[k] = val;
+    if (val) novo[k] = val;
+    else delete novo[k];
+  }
+  return { form, auto: novo };
 }

@@ -1,12 +1,28 @@
 import { cpfMask } from "@/lib/cpf";
+import type { MotoristaConhecido } from "@/lib/placa-conhecida";
 import type { Form } from "./tipos";
+import { EscolhaMotorista } from "./EscolhaMotorista";
 import { Campo, Grade, Secao, ligar } from "./Campos";
 import type { SetCampo } from "./Campos";
 
-export function SecaoMotorista({ form, set }: { form: Form; set: SetCampo }) {
+export function SecaoMotorista({
+  form,
+  set,
+  motoristas,
+  escolhido,
+  onEscolher,
+}: {
+  form: Form;
+  set: SetCampo;
+  motoristas: MotoristaConhecido[];
+  escolhido: string | null;
+  onEscolher: (m: MotoristaConhecido | null) => void;
+}) {
   const temAjudante = Boolean(form.aj1 || form.aj1rg || form.aj2 || form.aj2rg);
   return (
     <Secao titulo="Motorista">
+      <EscolhaMotorista motoristas={motoristas} escolhido={escolhido} onEscolher={onEscolher} />
+
       <Campo rotulo="Nome do motorista" obrigatorio>
         <input className="campo" autoComplete="off" {...ligar(form, set, "motorista")} />
       </Campo>

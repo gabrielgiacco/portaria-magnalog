@@ -8,7 +8,8 @@ const LACRES = [
   { valor: "sem" as const, rotulo: "Sem lacres" },
 ];
 
-export function SecaoLacres({ form, set }: { form: Form; set: SetCampo }) {
+/** editando: so na correcao de um registro o horario de entrada aparece. */
+export function SecaoLacres({ form, set, editando }: { form: Form; set: SetCampo; editando: boolean }) {
   return (
     <Secao titulo="Lacres e observações">
       <div className="grid gap-1">
@@ -20,10 +21,11 @@ export function SecaoLacres({ form, set }: { form: Form; set: SetCampo }) {
         <Campo rotulo="Nº dos lacres">
           <input className="campo" autoComplete="off" {...ligar(form, set, "lacresEnt")} />
         </Campo>
-        <Campo rotulo="Horário de entrada">
-          <input type="datetime-local" className="campo" value={form.entrada} onChange={(e) => set("entrada", e.target.value)} />
-          <small className="mt-1 block text-sm text-mu">Em branco = agora.</small>
-        </Campo>
+        {editando && (
+          <Campo rotulo="Horário de entrada">
+            <input type="datetime-local" className="campo" value={form.entrada} onChange={(e) => set("entrada", e.target.value)} />
+          </Campo>
+        )}
       </Grade>
 
       <Campo rotulo="Observações">

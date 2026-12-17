@@ -45,7 +45,7 @@ export function Entrada() {
           <p className="text-sm text-mu">
             {editando
               ? "A alteração fica marcada com seu nome e o horário."
-              : "O horário de entrada é registrado ao salvar."}
+              : "Comece pela placa. Dia e horário de entrada são gravados ao registrar."}
           </p>
         </div>
         {editando && (
@@ -56,10 +56,16 @@ export function Entrada() {
       </div>
 
       <form onSubmit={h.enviar} noValidate>
-        <SecaoVeiculo form={h.form} set={h.set} sugestao={editando ? null : h.sugestao} agregado={editando ? null : h.agregado} onPreencher={h.preencher} />
-        <SecaoMotorista form={h.form} set={h.set} />
+        <SecaoVeiculo form={h.form} set={h.set} agregado={h.dados?.agregado ?? null} novo={!editando} />
+        <SecaoMotorista
+          form={h.form}
+          set={h.set}
+          motoristas={h.dados?.motoristas ?? []}
+          escolhido={h.escolhido}
+          onEscolher={h.escolher}
+        />
         <SecaoOperacao form={h.form} set={h.set} setores={empresa.setores} />
-        <SecaoLacres form={h.form} set={h.set} />
+        <SecaoLacres form={h.form} set={h.set} editando={editando} />
 
         <div className="sticky bottom-0 grid gap-1 bg-gradient-to-t from-bg to-transparent pb-3 pt-6">
           <button type="submit" className="btn btn-o w-full" disabled={h.enviando}>

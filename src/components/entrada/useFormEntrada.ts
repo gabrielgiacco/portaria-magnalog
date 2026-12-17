@@ -8,9 +8,10 @@ import { placaValida } from "@/lib/placa";
 import type { RegistroDTO } from "@/lib/registro-tipos";
 import { useToast } from "@/components/ui/Toast";
 import { formVazio } from "./tipos";
-import type { Form, UltimoRegistro } from "./tipos";
-import { paraCorpo, paraForm, preencherAgregado, preencherVazios, validarForm } from "./logica";
-import type { AgregadoDTO } from "@/lib/agregado";
+import type { Form } from "./tipos";
+import { desfazerAuto, escolherMotorista, paraCorpo, paraForm, preencherPlaca, validarForm } from "./logica";
+import type { Auto } from "./logica";
+import type { DadosPlaca, MotoristaConhecido } from "@/lib/placa-conhecida";
 
 /** Estado e chamadas do formulario de entrada (novo ou edicao). */
 export function useFormEntrada(editarId: string | null) {
@@ -21,8 +22,13 @@ export function useFormEntrada(editarId: string | null) {
   const [erroCarga, setErroCarga] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [sugestao, setSugestao] = useState<UltimoRegistro | null>(null);
-  const [agregado, setAgregado] = useState<AgregadoDTO | null>(null);
+  const [dados, setDados] = useState<DadosPlaca | null>(null);
+  // CPF do motorista escolhido na lista, "outro" ou null (ainda nao escolheu)
+  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const autoRef = useRef<Auto>({});
+  // Ultima versao do formulario, para os preenchimentos calcularem fora do setState
+  const formRef = useRef(form);
+  formRef.current = form;
   const [salvo, setSalvo] = useState<RegistroDTO | null>(null);
   // Mesmo id em todos os reenvios ate o servidor confirmar: toque duplo nao duplica.
   const clientIdRef = useRef<string | null>(null);
@@ -51,21 +57,26 @@ export function useFormEntrada(editarId: string | null) {
     };
   }, [editarId]);
 
-  // Com a placa completa, procura a ultima entrada dela e se e agregado (so no
-  // cadastro novo). Agregado autorizado ja preenche o motorista dele.
+  // Placa mudou: desfaz o que veio da placa anterior. Com a placa completa,
+  // busca o que ja se sabe dela (motoristas, veiculo, agregado) e preenche.
   const placa = form.placa;
   useEffect(() => {
-    setSugestao(null);
-    setAgregado(null);
-    if (editarId || !placaValida(placa)) return;
+    setDados(null);
+    setEscolhido(null);
+    if (editarId) return;
+    const auto = autoRef.current;
+    autoRef.current = {};
+    if (Object.keys(auto).length) setForm(desfazerAuto(formRef.current, auto));
+    if (!placaValida(placa)) return;
     let vivo = true;
-    api<{ ultimo: UltimoRegistro | null; agregado: AgregadoDTO | null }>(`/api/registros/ultimo?placa=${placa}`)
-      .then((r) => {
+    api<DadosPlaca>(`/api/registros/ultimo?placa=${placa}`)
+      .then((d) => {
         if (!vivo) return;
-        setSugestao(r.ultimo);
-        setAgregado(r.agregado);
-        const a = r.agregado;
-        if (a?.ativo) setForm((f) => preencherAgregado(f, a));
+        setDados(d);
+        const r = preencherPlaca(formRef.current, d);
+        autoRef.current = r.auto;
+        setForm(r.form);
+        setEscolhido(r.escolhido);
       })
       .catch(() => {});
     return () => {
@@ -73,16 +84,17 @@ export function useFormEntrada(editarId: string | null) {
     };
   }, [placa, editarId]);
 
+  /** Motorista tocado na lista; null = "Outro motorista" (campos limpos para digitar). */
+  const escolher = useCallback((m: MotoristaConhecido | null) => {
+    const r = escolherMotorista(formRef.current, m, autoRef.current);
+    autoRef.current = r.auto;
+    setForm(r.form);
+    setEscolhido(m ? m.cpf : "outro");
+  }, []);
+
   const set = useCallback((campo: keyof Form, valor: string) => {
     setForm((f) => ({ ...f, [campo]: valor }) as Form);
   }, []);
-
-  const preencher = useCallback(() => {
-    if (!sugestao) return;
-    setForm((f) => preencherVazios(f, sugestao));
-    setSugestao(null);
-    avisar("Dados do último registro preenchidos — confira.");
-  }, [sugestao, avisar]);
 
   const fecharSalvo = useCallback(() => setSalvo(null), []);
 
@@ -107,9 +119,8 @@ export function useFormEntrada(editarId: string | null) {
         body: { ...paraCorpo(form), clientId: clientIdRef.current },
       });
       clientIdRef.current = null;
+      autoRef.current = {};
       setForm(formVazio());
-      setSugestao(null);
-      setAgregado(null);
       setSalvo(r);
       window.scrollTo(0, 0);
     } catch (x) {
@@ -120,6 +131,6 @@ export function useFormEntrada(editarId: string | null) {
   }
 
   return {
-    form, set, erro, enviando, carregando, erroCarga, sugestao, agregado, preencher, enviar, salvo, fecharSalvo,
+    form, set, erro, enviando, carregando, erroCarga, dados, escolhido, escolher, enviar, salvo, fecharSalvo,
   };
 }
