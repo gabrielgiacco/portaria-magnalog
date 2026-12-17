@@ -68,3 +68,27 @@ export function PATCH(req: Request, { params }: { params: { id: string } }) {
     return prisma.usuario.update({ where: { id: alvo.id }, data, select: CAMPOS_USUARIO });
   });
 }
+
+/**
+ * Excluir a conta (contas de teste, quem nunca devia ter entrado). Os nomes
+ * ja gravados nos registros e no chat continuam: sao texto, nao dependem da
+ * conta. O outro admin sai pelo pedido de 7 dias; porteiro que tambem atende
+ * outra empresa so perde o acesso a esta.
+ */
+export function DELETE(_req: Request, { params }: { params: { id: string } }) {
+  return responder(async () => {
+    const eu = await exigirSessao(["ADMIN"]);
+    const { usuario: alvo } = await membroDaEmpresa(params.id, eu);
+    if (alvo.id === eu.id) throw new ErroHttp(400, "Você não pode excluir a sua própria conta.");
+    if (alvo.funcao === "ADMIN" || alvo.dono) {
+      throw new ErroHttp(403, "Para tirar o outro administrador, use “Pedir remoção”: vale sozinho em 7 dias se ele não cancelar.");
+    }
+    const outras = await prisma.vinculo.count({
+      where: { usuarioId: alvo.id, empresaId: { not: eu.empresaId }, status: { in: ["APROVADO", "SUSPENSO", "PENDENTE"] } },
+    });
+    if (outras) throw new ErroHttp(409, `${alvo.nome} também atende outra empresa. Use “Tirar acesso”: a conta é dele.`);
+    // Inscricoes de aviso saem junto (cascade); os vinculos precisam sair antes
+    await prisma.$transaction([prisma.vinculo.deleteMany({ where: { usuarioId: alvo.id } }), prisma.usuario.delete({ where: { id: alvo.id } })]);
+    return { ok: true };
+  });
+}

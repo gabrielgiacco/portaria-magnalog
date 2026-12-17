@@ -27,6 +27,13 @@ export function LinhaMembro({ m, meuId, admins, agir }: { m: MembroEquipe; meuId
     if (ok) agir(() => api("/api/usuarios/remocao", { body: { alvoId: m.id } }), `Remoção de ${m.nome} pedida. Vale em ${PRAZO_REMOCAO_DIAS} dias se ele não cancelar.`);
   }
 
+  function excluir() {
+    const ok = window.confirm(
+      `Excluir a conta de ${m.nome} (${m.usuario})?\n\nNão dá para desfazer. O nome dele continua nos registros que já fez.`,
+    );
+    if (ok) agir(() => api(`/api/usuarios/${m.id}`, { method: "DELETE" }), `Conta de ${m.nome} excluída.`);
+  }
+
   const botoes: React.ReactNode[] = [];
   let info: React.ReactNode = null;
 
@@ -127,6 +134,15 @@ export function LinhaMembro({ m, meuId, admins, agir }: { m: MembroEquipe; meuId
         </button>,
       );
     }
+  }
+
+  // Excluir: qualquer um menos voce e os administradores (o servidor confere o resto)
+  if (!eu && m.funcao !== "ADMIN") {
+    botoes.push(
+      <button key="x" className="btn btn-r min-h-[44px]" onClick={excluir}>
+        Excluir
+      </button>,
+    );
   }
 
   return (
