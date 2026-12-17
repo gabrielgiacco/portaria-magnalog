@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { montarDadosPlaca } from "../src/lib/placa-conhecida";
+import { comecaPrimeiro, juntarMotoristas, juntarPlacas, montarDadosPlaca, semAcento } from "../src/lib/placa-conhecida";
 
 const reg = (cpf: string, motorista: string, dia: number, extra = {}) => ({
   cpf, motorista, rg: `RG${cpf}`, cnh: null, telefone: null,
@@ -34,4 +34,26 @@ test("agregado bloqueado nao entra na lista", () => {
 
 test("placa nunca vista: nada conhecido", () => {
   assert.deepEqual(montarDadosPlaca([], null), { veiculo: null, motoristas: [], agregado: null });
+});
+
+test("sugestao de placas: agregado primeiro, sem repetir, motorista mais recente", () => {
+  const l = juntarPlacas(
+    [{ placa: "FGH1A23", motorista: "Wellington Souza", ativo: true }, { placa: "FZZ0000", motorista: "Bloq", ativo: false }],
+    [{ placa: "FAB1234", motorista: "Ana" }, { placa: "FGH1A23", motorista: "Outro" }, { placa: "FAB1234", motorista: "Velho" }],
+  );
+  assert.deepEqual(l, [
+    { placa: "FGH1A23", motorista: "Wellington Souza", agregado: true },
+    { placa: "FAB1234", motorista: "Ana", agregado: false },
+  ]);
+});
+
+test("sugestao de motoristas por nome junta agregados e registros por CPF", () => {
+  const l = juntarMotoristas([ag], [reg("222", "Wellington Vieira", 15), reg("111", "Wellington", 12)]);
+  assert.deepEqual(l.map((m) => [m.motorista, m.agregado]), [["Wellington", true], ["Wellington Vieira", false]]);
+});
+
+test("busca por nome ignora acento e poe primeiro quem comeca com o termo", () => {
+  assert.equal(semAcento(" Sérgio JOÃO "), "sergio joao");
+  const l = comecaPrimeiro(["Maria Wanda", "Wellington Souza", "Ana Wilma", "Wagner"], (s) => s, "w");
+  assert.deepEqual(l, ["Wellington Souza", "Wagner", "Maria Wanda", "Ana Wilma"]);
 });

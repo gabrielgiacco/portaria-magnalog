@@ -63,6 +63,7 @@ export function Entrada() {
           motoristas={h.dados?.motoristas ?? []}
           escolhido={h.escolhido}
           onEscolher={h.escolher}
+          novo={!editando}
         />
         <SecaoOperacao form={h.form} set={h.set} setores={empresa.setores} />
         <SecaoLacres form={h.form} set={h.set} editando={editando} />

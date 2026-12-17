@@ -1,7 +1,10 @@
-import { cpfMask } from "@/lib/cpf";
+import { useState } from "react";
+import { cpfF, cpfMask } from "@/lib/cpf";
+import { fD } from "@/lib/formato";
 import type { MotoristaConhecido } from "@/lib/placa-conhecida";
 import type { Form } from "./tipos";
 import { EscolhaMotorista } from "./EscolhaMotorista";
+import { ListaSugestoes, useSugestoes } from "./Sugestoes";
 import { Campo, Grade, Secao, ligar } from "./Campos";
 import type { SetCampo } from "./Campos";
 
@@ -11,20 +14,59 @@ export function SecaoMotorista({
   motoristas,
   escolhido,
   onEscolher,
+  novo,
 }: {
   form: Form;
   set: SetCampo;
   motoristas: MotoristaConhecido[];
   escolhido: string | null;
   onEscolher: (m: MotoristaConhecido | null) => void;
+  novo: boolean;
 }) {
+  // Motoristas ja cadastrados cujo nome contem o que foi digitado
+  const [aberta, setAberta] = useState(false);
+  const nome = form.motorista.trim();
+  const url = novo && aberta && nome ? `/api/registros/sugestoes?motorista=${encodeURIComponent(nome)}` : null;
+  const nomes = useSugestoes<MotoristaConhecido>(url);
   const temAjudante = Boolean(form.aj1 || form.aj1rg || form.aj2 || form.aj2rg);
   return (
     <Secao titulo="Motorista">
       <EscolhaMotorista motoristas={motoristas} escolhido={escolhido} onEscolher={onEscolher} />
 
       <Campo rotulo="Nome do motorista" obrigatorio>
-        <input className="campo" autoComplete="off" {...ligar(form, set, "motorista")} />
+        <div className="relative">
+          <input
+            className="campo"
+            autoComplete="off"
+            {...ligar(form, set, "motorista")}
+            onFocus={() => setAberta(true)}
+            onBlur={() => setAberta(false)}
+            onChange={(e) => {
+              set("motorista", e.target.value);
+              setAberta(true);
+            }}
+          />
+          {url && (
+            <ListaSugestoes
+              itens={nomes}
+              chave={(m) => m.cpf}
+              onEscolher={(m) => {
+                onEscolher(m);
+                setAberta(false);
+              }}
+            >
+              {(m) => (
+                <>
+                  <b className="block">{m.motorista}</b>
+                  <span className="text-sm text-mu">
+                    CPF {cpfF(m.cpf)}
+                    {m.agregado ? " · Agregado" : m.ultima ? ` · última vez ${fD(m.ultima)}` : ""}
+                  </span>
+                </>
+              )}
+            </ListaSugestoes>
+          )}
+        </div>
       </Campo>
 
       <Grade>

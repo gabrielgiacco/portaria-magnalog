@@ -1,5 +1,8 @@
+import { useState } from "react";
 import { Placa } from "@/components/Placa";
-import { placaMask } from "@/lib/placa";
+import { placaMask, placaValida } from "@/lib/placa";
+import type { PlacaSugerida } from "@/lib/placa-conhecida";
+import { ListaSugestoes, useSugestoes } from "./Sugestoes";
 import type { AgregadoDTO } from "@/lib/agregado";
 import type { Form } from "./tipos";
 import { Campo, Grade, Secao, ligar } from "./Campos";
@@ -17,18 +20,49 @@ export function SecaoVeiculo({
   novo: boolean; // cadastro novo: o cursor ja comeca na placa
 }) {
   const placaProps = { autoComplete: "off", autoCapitalize: "characters", spellCheck: false } as const;
+  // Placas ja vistas que comecam com o que foi digitado (some com a placa completa)
+  const [aberta, setAberta] = useState(false);
+  const url = novo && aberta && form.placa && !placaValida(form.placa) ? `/api/registros/sugestoes?placa=${form.placa}` : null;
+  const placas = useSugestoes<PlacaSugerida>(url);
   return (
     <Secao titulo="Veículo">
       <div className="flex items-end gap-3">
         <Campo rotulo="Placa do cavalo / veículo" obrigatorio className="min-w-0 flex-auto">
-          <input
-            {...placaProps}
-            {...ligar(form, set, "placa")}
-            className="campo font-cond text-[20px] tracking-[.08em]"
-            placeholder="ABC1D23"
-            autoFocus={novo}
-            onChange={(e) => set("placa", placaMask(e.target.value))}
-          />
+          <div className="relative">
+            <input
+              {...placaProps}
+              {...ligar(form, set, "placa")}
+              className="campo font-cond text-[20px] tracking-[.08em]"
+              placeholder="ABC1D23"
+              autoFocus={novo}
+              onFocus={() => setAberta(true)}
+              onBlur={() => setAberta(false)}
+              onChange={(e) => {
+                set("placa", placaMask(e.target.value));
+                setAberta(true);
+              }}
+            />
+            {url && (
+              <ListaSugestoes
+                itens={placas}
+                chave={(p) => p.placa}
+                onEscolher={(p) => {
+                  set("placa", p.placa);
+                  setAberta(false);
+                }}
+              >
+                {(p) => (
+                  <>
+                    <b className="font-cond text-[19px] tracking-[.08em]">{p.placa}</b>
+                    <span className="text-sm text-mu">
+                      {p.motorista && <> · {p.motorista}</>}
+                      {p.agregado && <> · Agregado</>}
+                    </span>
+                  </>
+                )}
+              </ListaSugestoes>
+            )}
+          </div>
         </Campo>
         <Placa placa={form.placa} tamanho="s" />
       </div>
