@@ -5,6 +5,7 @@ import type { CampoTexto, EntradaInput, RegistroDTO } from "@/lib/registro-tipos
 import { cpfF, cpfValido } from "@/lib/cpf";
 import { placaValida } from "@/lib/placa";
 import { paraInput } from "@/lib/formato";
+import type { AgregadoDTO } from "@/lib/agregado";
 import type { Form, UltimoRegistro } from "./tipos";
 import { formVazio } from "./tipos";
 
@@ -37,6 +38,22 @@ export function paraForm(r: RegistroDTO): Form {
   return f;
 }
 
+/** Placa de agregado autorizado: preenche o motorista dele (so campos vazios). */
+export function preencherAgregado(f: Form, a: AgregadoDTO): Form {
+  return completar(f, [
+    ["motorista", a.motorista],
+    ["cpf", cpfF(a.cpf)],
+    ["telefone", a.telefone],
+    ["transportadora", "Agregado"],
+  ]);
+}
+
+function completar(f: Form, pares: [CampoTexto, string | null][]): Form {
+  const n = { ...f };
+  for (const [k, v] of pares) if (v && !f[k].trim()) n[k] = v;
+  return n;
+}
+
 /** Preenche so o que ainda esta vazio. Nunca apaga o que a pessoa digitou. */
 export function preencherVazios(f: Form, u: UltimoRegistro): Form {
   const pares: [CampoTexto, string | null][] = [
@@ -49,7 +66,5 @@ export function preencherVazios(f: Form, u: UltimoRegistro): Form {
     ["telefone", u.telefone],
     ["transportadora", u.transportadora],
   ];
-  const n = { ...f };
-  for (const [k, v] of pares) if (v && !f[k].trim()) n[k] = v;
-  return n;
+  return completar(f, pares);
 }

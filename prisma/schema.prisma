@@ -53,6 +53,7 @@ model Empresa {
   registros      Registro[]
   previstos      Previsto[]
   mensagens      Mensagem[]
+  agregados      Agregado[]
 }
 
 model Usuario {
@@ -181,6 +182,25 @@ model Foto {
   criadoEm   DateTime @default(now())
 
   @@index([registroId])
+}
+
+// Agregado: cavalo + motorista que a Magnalog conhece e autoriza a entrar.
+// Na Entrada, a placa dele mostra "Agregado autorizado" e preenche o motorista.
+// Bloqueado (ativo = false) mostra o aviso em vermelho, sem preencher.
+model Agregado {
+  id           String   @id @default(cuid())
+  empresaId    String
+  empresa      Empresa  @relation(fields: [empresaId], references: [id])
+  placa        String
+  motorista    String
+  cpf          String
+  telefone     String?
+  ativo        Boolean  @default(true)
+  criadoPor    String
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([empresaId, placa])
 }
 
 // Chat geral entre escritorio e portaria (so no horario comercial).

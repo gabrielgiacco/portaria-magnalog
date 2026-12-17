@@ -8,7 +8,7 @@ export const ABAS: { href: string; rotulo: string; funcoes: Funcao[] }[] = [
   { href: "/patio", rotulo: "Pátio", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/historico", rotulo: "Histórico", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/chat", rotulo: "Chat", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/previstos", rotulo: "Previstos", funcoes: ["ADMIN", "ESCRITORIO"] },
+  { href: "/agregados", rotulo: "Agregados", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/empresa", rotulo: "Empresa", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
   { href: "/usuarios", rotulo: "Usuários", funcoes: ["ADMIN"] },
 ];

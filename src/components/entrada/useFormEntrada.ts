@@ -9,7 +9,8 @@ import type { RegistroDTO } from "@/lib/registro-tipos";
 import { useToast } from "@/components/ui/Toast";
 import { formVazio } from "./tipos";
 import type { Form, UltimoRegistro } from "./tipos";
-import { paraCorpo, paraForm, preencherVazios, validarForm } from "./logica";
+import { paraCorpo, paraForm, preencherAgregado, preencherVazios, validarForm } from "./logica";
+import type { AgregadoDTO } from "@/lib/agregado";
 
 /** Estado e chamadas do formulario de entrada (novo ou edicao). */
 export function useFormEntrada(editarId: string | null) {
@@ -21,6 +22,7 @@ export function useFormEntrada(editarId: string | null) {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [sugestao, setSugestao] = useState<UltimoRegistro | null>(null);
+  const [agregado, setAgregado] = useState<AgregadoDTO | null>(null);
   const [salvo, setSalvo] = useState<RegistroDTO | null>(null);
   // Mesmo id em todos os reenvios ate o servidor confirmar: toque duplo nao duplica.
   const clientIdRef = useRef<string | null>(null);
@@ -49,15 +51,21 @@ export function useFormEntrada(editarId: string | null) {
     };
   }, [editarId]);
 
-  // Com a placa completa, procura a ultima entrada dela (so no cadastro novo).
+  // Com a placa completa, procura a ultima entrada dela e se e agregado (so no
+  // cadastro novo). Agregado autorizado ja preenche o motorista dele.
   const placa = form.placa;
   useEffect(() => {
     setSugestao(null);
+    setAgregado(null);
     if (editarId || !placaValida(placa)) return;
     let vivo = true;
-    api<{ ultimo: UltimoRegistro | null }>(`/api/registros/ultimo?placa=${placa}`)
+    api<{ ultimo: UltimoRegistro | null; agregado: AgregadoDTO | null }>(`/api/registros/ultimo?placa=${placa}`)
       .then((r) => {
-        if (vivo) setSugestao(r.ultimo);
+        if (!vivo) return;
+        setSugestao(r.ultimo);
+        setAgregado(r.agregado);
+        const a = r.agregado;
+        if (a?.ativo) setForm((f) => preencherAgregado(f, a));
       })
       .catch(() => {});
     return () => {
@@ -101,6 +109,7 @@ export function useFormEntrada(editarId: string | null) {
       clientIdRef.current = null;
       setForm(formVazio());
       setSugestao(null);
+      setAgregado(null);
       setSalvo(r);
       window.scrollTo(0, 0);
     } catch (x) {
@@ -111,6 +120,6 @@ export function useFormEntrada(editarId: string | null) {
   }
 
   return {
-    form, set, erro, enviando, carregando, erroCarga, sugestao, preencher, enviar, salvo, fecharSalvo,
+    form, set, erro, enviando, carregando, erroCarga, sugestao, agregado, preencher, enviar, salvo, fecharSalvo,
   };
 }

@@ -1,6 +1,7 @@
 import { Placa } from "@/components/Placa";
 import { placaN } from "@/lib/placa";
 import { fD } from "@/lib/formato";
+import type { AgregadoDTO } from "@/lib/agregado";
 import type { Form, UltimoRegistro } from "./tipos";
 import { Campo, Grade, Secao, ligar } from "./Campos";
 import type { SetCampo } from "./Campos";
@@ -9,11 +10,13 @@ export function SecaoVeiculo({
   form,
   set,
   sugestao,
+  agregado,
   onPreencher,
 }: {
   form: Form;
   set: SetCampo;
   sugestao: UltimoRegistro | null;
+  agregado: AgregadoDTO | null;
   onPreencher: () => void;
 }) {
   const placaProps = { autoComplete: "off", autoCapitalize: "characters", spellCheck: false } as const;
@@ -31,6 +34,23 @@ export function SecaoVeiculo({
         </Campo>
         <Placa placa={form.placa} tamanho="s" />
       </div>
+
+      {agregado &&
+        (agregado.ativo ? (
+          <div className="rounded-[12px] bg-okb p-3 text-okt" role="status">
+            <b className="block text-[17px]">✓ Agregado autorizado</b>
+            <span className="text-sm">
+              {agregado.motorista} · dados do motorista preenchidos, só confira.
+            </span>
+          </div>
+        ) : (
+          <div className="rounded-[12px] border border-rd p-3 text-rd" role="alert">
+            <b className="block text-[17px]">Agregado bloqueado pelo escritório</b>
+            <span className="text-sm">
+              {agregado.motorista}. Confirme com o escritório antes de deixar entrar.
+            </span>
+          </div>
+        ))}
 
       {sugestao && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] bg-orb p-3">

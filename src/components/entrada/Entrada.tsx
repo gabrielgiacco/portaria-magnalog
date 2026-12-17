@@ -56,7 +56,7 @@ export function Entrada() {
       </div>
 
       <form onSubmit={h.enviar} noValidate>
-        <SecaoVeiculo form={h.form} set={h.set} sugestao={editando ? null : h.sugestao} onPreencher={h.preencher} />
+        <SecaoVeiculo form={h.form} set={h.set} sugestao={editando ? null : h.sugestao} agregado={editando ? null : h.agregado} onPreencher={h.preencher} />
         <SecaoMotorista form={h.form} set={h.set} />
         <SecaoOperacao form={h.form} set={h.set} setores={empresa.setores} />
         <SecaoLacres form={h.form} set={h.set} />
