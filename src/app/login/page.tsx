@@ -1,28 +1,59 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { CampoSenha } from "@/components/CampoSenha";
+import { api } from "@/lib/api";
+
+// Codigo do authorize() para o porteiro parado ha 30 dias
+const PARADA = "PARADA";
 
 export default function LoginPage() {
   const router = useRouter();
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [parada, setParada] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const form = useRef<HTMLFormElement>(null);
+
+  const credenciais = () => {
+    const f = new FormData(form.current!);
+    return { usuario: String(f.get("usuario") || "").trim(), senha: String(f.get("senha") || "") };
+  };
+
+  async function pedirDeNovo() {
+    setEnviando(true);
+    try {
+      await api("/api/cadastro/reativar", { body: credenciais() });
+      setParada(false);
+      setErro("");
+      setAviso("Pedido enviado. Assim que o administrador aprovar, você entra de novo.");
+    } catch (x) {
+      setErro((x as Error).message);
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const usuario = String(f.get("usuario") || "").trim();
-    const senha = String(f.get("senha") || "");
+    const { usuario, senha } = credenciais();
     if (!usuario || !senha) return setErro("Preencha usuário e senha.");
     setErro("");
+    setAviso("");
+    setParada(false);
     setEnviando(true);
     const r = await signIn("credentials", { usuario, senha, redirect: false });
     setEnviando(false);
     if (!r || r.error) {
       // NextAuth devolve "CredentialsSignin" para usuario/senha errados; os
       // outros textos (bloqueio, conta desativada) vem do authorize()
+      if (r?.error === PARADA) {
+        setParada(true);
+        return;
+      }
       setErro(!r?.error || r.error === "CredentialsSignin" ? "Usuário ou senha incorretos." : r.error);
       return;
     }
@@ -46,7 +77,7 @@ export default function LoginPage() {
       </div>
       <div className="relative mx-auto -mt-[26px] max-w-[560px] px-[max(4vw,16px)] pb-12">
         <div className="rounded-2xl bg-bg p-5 shadow-[0_6px_24px_rgba(10,20,50,.16)]">
-          <form onSubmit={entrar} className="grid gap-3" noValidate>
+          <form ref={form} onSubmit={entrar} className="grid gap-3" noValidate>
             <label>
               <span className="rotulo">Usuário</span>
               <input name="usuario" className="campo" autoComplete="username" autoCapitalize="none" spellCheck={false} />
@@ -60,7 +91,19 @@ export default function LoginPage() {
             </button>
             <p className="erro" role="alert">{erro}</p>
           </form>
-          <p className="mt-2 text-sm text-mu">Conta nova é criada pelo administrador.</p>
+          {parada && (
+            <div className="mt-2 rounded-xl border border-orb bg-orb p-3" role="alert">
+              <p className="m-0 font-semibold">Sua conta ficou mais de 30 dias sem registrar entradas ou saídas.</p>
+              <p className="mb-3 mt-1 text-sm">Se você voltou (férias, folga), peça a liberação de novo ao administrador.</p>
+              <button type="button" className="btn btn-o w-full" onClick={pedirDeNovo} disabled={enviando}>
+                Pedir liberação de novo
+              </button>
+            </div>
+          )}
+          {aviso && <p className="mt-2 font-semibold text-okt" role="status">{aviso}</p>}
+          <p className="mt-2 text-sm text-mu">
+            Não tem conta? <Link href="/cadastro" className="font-semibold text-blt underline">Criar conta</Link>
+          </p>
         </div>
         <p className="mt-6 text-center text-sm text-mu">
           É motorista? <a href="/motorista" className="font-semibold text-blt underline">Veja seu comprovante</a>

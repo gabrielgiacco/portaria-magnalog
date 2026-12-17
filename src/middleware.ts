@@ -7,5 +7,5 @@ export default withAuth({ pages: { signIn: "/login" } });
 // Ficam de fora: login, consulta do motorista, a API inteira (cada rota responde
 // 401 em JSON por conta propria) e arquivos estaticos.
 export const config = {
-  matcher: ["/((?!login|motorista|api/|_next|favicon.ico|icons|manifest.webmanifest|sw.js).*)"],
+  matcher: ["/((?!login|cadastro|motorista|api/|_next|favicon.ico|icons|manifest.webmanifest|sw.js).*)"],
 };

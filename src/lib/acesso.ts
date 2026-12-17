@@ -45,6 +45,9 @@ export function slugDe(nome: string): string {
   return s || "empresa";
 }
 
+/** Situacao do porteiro em cada empresa (tela Minha conta). */
+export type SituacaoEmpresa = { id: string; nome: string; status: "APROVADO" | "PENDENTE" | "RECUSADO" | "REMOVIDO" | "SUSPENSO" | null };
+
 export type Cadastro = {
   nome: string;
   usuario: string;
