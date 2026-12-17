@@ -8,12 +8,16 @@ import { Moldura } from "@/components/Menu";
 import { EquipeProvider } from "@/components/EquipeProvider";
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import { EntradaProvider } from "@/components/entrada/EntradaProvider";
+import { AvisoRemocao } from "@/components/usuarios/AvisoRemocao";
 
 export default async function EquipeLayout({ children }: { children: React.ReactNode }) {
   const s = await getServerSession(authOptions);
   if (!s?.user?.id || !s.user.ativo) redirect("/login");
   const { id, nome, usuario, funcao, empresaId, empresas: ids, dono } = s.user;
-  const empresas = await prisma.empresa.findMany({ where: { id: { in: ids } }, orderBy: { nome: "asc" } });
+  const [empresas, remocao] = await Promise.all([
+    prisma.empresa.findMany({ where: { id: { in: ids } }, orderBy: { nome: "asc" } }),
+    funcao === "ADMIN" ? prisma.remocaoAdmin.findFirst({ where: { alvoId: id, status: "PENDENTE" } }) : null,
+  ]);
 
   return (
     <EquipeProvider eu={{ id, nome, usuario, funcao, empresaId, dono }} empresas={empresas.map(serializarEmpresa)}>
@@ -24,6 +28,7 @@ export default async function EquipeLayout({ children }: { children: React.React
             empresa={empresas.map((e) => e.nome).join(" · ")}
             usuario={`${nome} (${NOME_FUNCAO[funcao]})`}
           >
+            {remocao && <AvisoRemocao id={remocao.id} pedidoPor={remocao.pedidoPor} venceEm={remocao.venceEm.toISOString()} />}
             {children}
           </Moldura>
         </EntradaProvider>

@@ -4,9 +4,10 @@ import { useState } from "react";
 import type { Funcao } from "@prisma/client";
 import { api } from "@/lib/api";
 import { NOME_FUNCAO } from "@/lib/abas";
-import type { Usuario } from "./GestaoUsuarios";
+type Criado = { nome: string; usuario: string };
 
-export function NovoUsuario({ onCriado }: { onCriado: (u: Usuario) => void }) {
+/** Admin cria a conta ja aprovada na empresa dele (sem passar por Pedidos). */
+export function NovoUsuario({ vagaAdmin, onCriado }: { vagaAdmin: boolean; onCriado: (u: Criado) => void }) {
   const [funcao, setFuncao] = useState<Funcao | "">("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -19,7 +20,7 @@ export function NovoUsuario({ onCriado }: { onCriado: (u: Usuario) => void }) {
     setErro("");
     setEnviando(true);
     try {
-      const u = await api<Usuario>("/api/usuarios", {
+      const u = await api<Criado>("/api/usuarios", {
         body: { nome: f.get("nome"), usuario: f.get("usuario"), senha: f.get("senha"), funcao },
       });
       form.reset();
@@ -33,8 +34,7 @@ export function NovoUsuario({ onCriado }: { onCriado: (u: Usuario) => void }) {
   }
 
   return (
-    <form onSubmit={criar} className="mt-5 grid gap-3 rounded-2xl border border-ln p-4" noValidate>
-      <h3 className="text-[19px]">Nova conta</h3>
+    <form onSubmit={criar} className="grid gap-3" noValidate>
       <label>
         <span className="rotulo">Nome</span>
         <input name="nome" className="campo" autoComplete="off" />
@@ -56,6 +56,7 @@ export function NovoUsuario({ onCriado }: { onCriado: (u: Usuario) => void }) {
             <button
               key={k}
               type="button"
+              disabled={k === "ADMIN" && !vagaAdmin}
               aria-pressed={funcao === k}
               onClick={() => setFuncao(k)}
               className={`min-h-[44px] flex-auto rounded-full border-[1.5px] px-[14px] py-2 font-semibold ${
@@ -67,7 +68,7 @@ export function NovoUsuario({ onCriado }: { onCriado: (u: Usuario) => void }) {
           ))}
         </div>
         <small className="mt-1 block text-[13px] text-mu">
-          Portaria registra entradas e saídas. Escritório libera a saída e cuida das regras e da lista do dia. Administrador faz tudo e cria contas.
+          Portaria registra entradas e saídas. Escritório libera a saída e cuida das regras. Administrador faz tudo e aprova contas (até 2 por empresa).
         </small>
       </div>
       <button className="btn w-full" disabled={enviando}>

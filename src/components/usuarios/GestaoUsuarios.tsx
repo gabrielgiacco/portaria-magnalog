@@ -1,21 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Funcao } from "@prisma/client";
 import { api } from "@/lib/api";
-import { NOME_FUNCAO } from "@/lib/abas";
+import { MAX_ADMINS } from "@/lib/acesso";
+import type { MembroEquipe, RespostaEquipe } from "@/lib/usuarios";
 import { NovoUsuario } from "./NovoUsuario";
+import { Pedidos } from "./Pedidos";
+import { LinhaMembro } from "./LinhaMembro";
 
-export type Usuario = { id: string; nome: string; usuario: string; funcao: Funcao; ativo: boolean };
+const GRUPOS: { titulo: string; filtro: (m: MembroEquipe) => boolean }[] = [
+  { titulo: "Administradores", filtro: (m) => m.funcao === "ADMIN" },
+  { titulo: "Escritório", filtro: (m) => m.funcao === "ESCRITORIO" },
+  { titulo: "Portaria", filtro: (m) => m.funcao === "PORTARIA" },
+];
 
+/**
+ * Aba Usuarios do admin: pedidos de acesso, a equipe da empresa e conta nova.
+ * Ate 2 administradores; o outro admin so sai por pedido de 7 dias.
+ */
 export function GestaoUsuarios({ meuId }: { meuId: string }) {
-  const [lista, setLista] = useState<Usuario[] | null>(null);
+  const [dados, setDados] = useState<RespostaEquipe | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
 
   const carregar = useCallback(async () => {
     try {
-      setLista(await api<Usuario[]>("/api/usuarios"));
+      setDados(await api<RespostaEquipe>("/api/usuarios"));
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -24,80 +34,70 @@ export function GestaoUsuarios({ meuId }: { meuId: string }) {
     carregar();
   }, [carregar]);
 
-  async function alterar(u: Usuario, dados: Partial<Usuario> & { senha?: string }, msg: string) {
-    setErro("");
-    try {
-      await api(`/api/usuarios/${u.id}`, { method: "PATCH", body: dados });
-      setAviso(msg);
-      carregar();
-    } catch (e) {
-      setErro((e as Error).message);
-    }
-  }
+  /** Chamada de acao com aviso de sucesso; recarrega a lista. */
+  const agir = useCallback(
+    async (fazer: () => Promise<unknown>, msg: string) => {
+      setErro("");
+      setAviso("");
+      try {
+        await fazer();
+        setAviso(msg);
+        await carregar();
+      } catch (e) {
+        setErro((e as Error).message);
+      }
+    },
+    [carregar],
+  );
 
-  function trocarSenha(u: Usuario) {
-    const senha = window.prompt(`Nova senha para ${u.nome} (mínimo 8 caracteres):`);
-    if (senha) alterar(u, { senha }, `Senha de ${u.nome} trocada. Passe a nova senha para a pessoa.`);
-  }
+  const admins = dados?.admins ?? 0;
 
   return (
-    <div className="miolo max-w-[700px]">
+    <div className="miolo max-w-[760px]">
       <h2 className="mb-1 text-[26px]">Usuários</h2>
       <p className="m-0 text-sm text-mu">
-        Só o administrador cria contas. Quem sai da empresa é desativado, não apagado: o nome continua no histórico.
+        Quem cria conta pela tela de login aparece em Pedidos para você aprovar. A empresa tem até {MAX_ADMINS} administradores.
       </p>
 
-      <NovoUsuario
-        onCriado={(u) => {
-          setAviso(`${u.nome} pode entrar com o usuário "${u.usuario}".`);
-          carregar();
-        }}
-      />
-
-      {aviso && <p className="mt-4 rounded-xl bg-okb p-3 font-semibold text-okt">{aviso}</p>}
+      {aviso && <p className="mt-4 rounded-xl bg-okb p-3 font-semibold text-okt" role="status">{aviso}</p>}
       <p className="erro" role="alert">{erro}</p>
 
-      <h3 className="mb-2 mt-6 text-[19px]">Equipe cadastrada</h3>
-      {!lista ? (
-        <p className="text-mu">Carregando…</p>
+      {!dados ? (
+        !erro && <p className="text-mu">Carregando…</p>
       ) : (
-        <ul className="m-0 list-none p-0">
-          {lista.map((u) => (
-            <li key={u.id} className="flex flex-wrap items-center gap-3 border-b border-ln py-3">
-              <div className="min-w-[160px] flex-1">
-                <b className="block font-semibold">
-                  {u.nome} {u.id === meuId && <span className="tag">você</span>}
-                </b>
-                <span className="block text-sm text-mu">{u.usuario}</span>
-              </div>
-              <select
-                className="campo w-auto"
-                value={u.funcao}
-                disabled={u.id === meuId}
-                aria-label={`Função de ${u.nome}`}
-                onChange={(e) => alterar(u, { funcao: e.target.value as Funcao }, `${u.nome} agora é ${NOME_FUNCAO[e.target.value as Funcao]}.`)}
-              >
-                {(Object.keys(NOME_FUNCAO) as Funcao[]).map((f) => (
-                  <option key={f} value={f}>
-                    {NOME_FUNCAO[f]}
-                  </option>
-                ))}
-              </select>
-              {!u.ativo && <span className="tag tag-p">Desativado</span>}
-              <button className="btn btn-g min-h-[44px]" onClick={() => trocarSenha(u)}>
-                Trocar senha
-              </button>
-              {u.id !== meuId && (
-                <button
-                  className={`btn min-h-[44px] ${u.ativo ? "btn-r" : "btn-g"}`}
-                  onClick={() => alterar(u, { ativo: !u.ativo }, u.ativo ? `${u.nome} não consegue mais entrar.` : `${u.nome} pode entrar de novo.`)}
-                >
-                  {u.ativo ? "Desativar" : "Reativar"}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          <Pedidos pedidos={dados.pedidos} agir={agir} />
+
+          {GRUPOS.map((g) => {
+            const membros = dados.equipe.filter(g.filtro);
+            if (!membros.length) return null;
+            return (
+              <section key={g.titulo} className="mt-6">
+                <h3 className="mb-1 text-[19px]">
+                  {g.titulo} <span className="text-mu">({membros.length})</span>
+                </h3>
+                <ul className="m-0 list-none p-0">
+                  {membros.map((m) => (
+                    <LinhaMembro key={m.id} m={m} meuId={meuId} admins={admins} agir={agir} />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+
+          <details className="mt-6 rounded-2xl border border-ln">
+            <summary className="cursor-pointer px-4 py-3 font-semibold">Criar conta para alguém</summary>
+            <div className="px-4 pb-4">
+              <NovoUsuario
+                vagaAdmin={admins < MAX_ADMINS}
+                onCriado={(u) => {
+                  setAviso(`${u.nome} pode entrar com o usuário "${u.usuario}".`);
+                  carregar();
+                }}
+              />
+            </div>
+          </details>
+        </>
       )}
     </div>
   );
