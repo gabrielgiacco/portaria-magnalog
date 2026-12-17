@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cpfMask, cpfN } from "@/lib/cpf";
-import { placaN } from "@/lib/placa";
+import { placaMask, placaN } from "@/lib/placa";
 import type { Credencial } from "./credencial";
 
 /** Tela de entrada do motorista: faixa azul e cartao com CPF + placa. */
@@ -70,7 +70,7 @@ export function FormConsulta({
                 autoComplete="off"
                 spellCheck={false}
                 value={placa}
-                onChange={(e) => setPlaca(placaN(e.target.value))}
+                onChange={(e) => setPlaca(placaMask(e.target.value))}
                 placeholder="ABC1D23"
               />
             </label>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Placa } from "@/components/Placa";
 import { api } from "@/lib/api";
 import { cpfF, cpfMask } from "@/lib/cpf";
-import { placaN } from "@/lib/placa";
+import { placaMask } from "@/lib/placa";
 import { lerAgregado, type AgregadoDTO } from "@/lib/agregado";
 
 /** Cadastro novo (sem `atual`) ou correcao de um agregado. So o escritorio usa. */
@@ -59,7 +59,7 @@ export function FormAgregado({
           <input
             className="campo font-cond text-[20px] tracking-[.08em]"
             value={placa}
-            onChange={(e) => setPlaca(placaN(e.target.value))}
+            onChange={(e) => setPlaca(placaMask(e.target.value))}
             autoCapitalize="characters"
             autoComplete="off"
             spellCheck={false}

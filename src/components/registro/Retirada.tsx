@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Placa } from "@/components/Placa";
 import { api } from "@/lib/api";
 import { fD, fDur, fT } from "@/lib/formato";
-import { placaN, placaValida } from "@/lib/placa";
+import { placaMask, placaValida } from "@/lib/placa";
 import { placasGuardadas, type RegistroDTO } from "@/lib/registro-tipos";
 import type { Props } from "@/components/registro/Formularios";
 
@@ -57,7 +57,7 @@ export function RetiradaForm({ r, onFeito }: Props) {
             <input
               className="campo"
               value={cavalo}
-              onChange={(e) => setCavalo(placaN(e.target.value))}
+              onChange={(e) => setCavalo(placaMask(e.target.value))}
               autoCapitalize="characters"
               autoComplete="off"
               placeholder="ABC1D23"

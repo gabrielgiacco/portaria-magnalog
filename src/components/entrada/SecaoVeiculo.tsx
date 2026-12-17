@@ -1,5 +1,5 @@
 import { Placa } from "@/components/Placa";
-import { placaN } from "@/lib/placa";
+import { placaMask } from "@/lib/placa";
 import { fD } from "@/lib/formato";
 import type { AgregadoDTO } from "@/lib/agregado";
 import type { Form, UltimoRegistro } from "./tipos";
@@ -29,7 +29,7 @@ export function SecaoVeiculo({
             {...ligar(form, set, "placa")}
             className="campo font-cond text-[20px] tracking-[.08em]"
             placeholder="ABC1D23"
-            onChange={(e) => set("placa", placaN(e.target.value))}
+            onChange={(e) => set("placa", placaMask(e.target.value))}
           />
         </Campo>
         <Placa placa={form.placa} tamanho="s" />
@@ -70,7 +70,7 @@ export function SecaoVeiculo({
             {...placaProps}
             {...ligar(form, set, "carreta")}
             className="campo font-cond tracking-[.08em]"
-            onChange={(e) => set("carreta", placaN(e.target.value))}
+            onChange={(e) => set("carreta", placaMask(e.target.value))}
           />
         </Campo>
         <Campo rotulo="Placa da 2ª carreta (bitrem)">
@@ -78,7 +78,7 @@ export function SecaoVeiculo({
             {...placaProps}
             {...ligar(form, set, "bitrem")}
             className="campo font-cond tracking-[.08em]"
-            onChange={(e) => set("bitrem", placaN(e.target.value))}
+            onChange={(e) => set("bitrem", placaMask(e.target.value))}
           />
         </Campo>
       </Grade>

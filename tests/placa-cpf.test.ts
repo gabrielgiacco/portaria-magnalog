@@ -1,12 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placaN, placaValida } from "../src/lib/placa";
+import { placaMask, placaN, placaValida } from "../src/lib/placa";
 import { cpfF, cpfMask, cpfN, cpfOculto, cpfValido } from "../src/lib/cpf";
 
 test("placaN limpa, sobe caixa e corta em 7", () => {
   assert.equal(placaN("abc-1d23"), "ABC1D23");
   assert.equal(placaN(" abc 1234 xyz"), "ABC1234");
   assert.equal(placaN(null), "");
+});
+
+test("placaMask so deixa digitar os dois padroes (ABC1234 e ABC1D23)", () => {
+  assert.equal(placaMask("abc1234"), "ABC1234");
+  assert.equal(placaMask("abc-1d23"), "ABC1D23");
+  // numero nas 3 primeiras posicoes e descartado
+  assert.equal(placaMask("1A2B3C"), "ABC");
+  // letra onde vai numero (4a, 6a e 7a posicoes) e descartada
+  assert.equal(placaMask("ABCD1E2F3"), "ABC1E23");
+  // nunca passa de 7
+  assert.equal(placaMask("ABC1234567"), "ABC1234");
+  // digitando aos poucos
+  assert.equal(placaMask("AB"), "AB");
+  assert.equal(placaMask("ABC1"), "ABC1");
+  assert.equal(placaMask(""), "");
 });
 
 test("placaValida aceita antiga e Mercosul, recusa o resto", () => {
