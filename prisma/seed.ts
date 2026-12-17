@@ -31,7 +31,15 @@ async function main() {
     return;
   }
   await prisma.usuario.create({
-    data: { empresaId: empresa.id, nome, usuario, senhaHash: await bcrypt.hash(senha, 12), funcao: "ADMIN" },
+    data: {
+      nome,
+      usuario,
+      senhaHash: await bcrypt.hash(senha, 12),
+      funcao: "ADMIN",
+      // O primeiro admin e o dono da plataforma (aprova empresas novas)
+      dono: true,
+      vinculos: { create: { empresaId: empresa.id, status: "APROVADO", decididoPor: "Instalação", decididoEm: new Date() } },
+    },
   });
   console.log(`Admin "${usuario}" criado.`);
 }

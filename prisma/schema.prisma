@@ -39,17 +39,42 @@ enum TipoFoto {
   OUTRA
 }
 
-// Hoje so a Magnalog. AGV e Golden Log (condominio) entram depois com uma
-// linha nova aqui, sem mudar o resto.
+enum StatusEmpresa {
+  // Pedida no cadastro, esperando o dono da plataforma aprovar
+  PENDENTE
+  ATIVA
+  RECUSADA
+}
+
+enum StatusVinculo {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  // Admin tirou o acesso (ou remocao de admin venceu)
+  REMOVIDO
+  // Porteiro 30 dias sem registrar: pede liberacao de novo
+  SUSPENSO
+}
+
+enum StatusRemocao {
+  PENDENTE
+  CANCELADA
+  CONCLUIDA
+}
+
+// Empresas do condominio que usam a mesma portaria. Uma nunca ve dados de outra.
 model Empresa {
-  id             String     @id @default(cuid())
+  id             String         @id @default(cuid())
   nome           String
-  slug           String     @unique
-  exigeLiberacao Boolean    @default(true)
+  slug           String         @unique
+  status         StatusEmpresa  @default(ATIVA)
+  exigeLiberacao Boolean        @default(true)
   setores        String[]
   regras         String[]
-  criadoEm       DateTime   @default(now())
+  criadoEm       DateTime       @default(now())
   usuarios       Usuario[]
+  vinculos       Vinculo[]
+  remocoes       RemocaoAdmin[]
   registros      Registro[]
   previstos      Previsto[]
   mensagens      Mensagem[]
@@ -57,18 +82,60 @@ model Empresa {
 }
 
 model Usuario {
-  id        String          @id @default(cuid())
-  empresaId String
-  empresa   Empresa         @relation(fields: [empresaId], references: [id])
-  nome      String
-  usuario   String          @unique
-  senhaHash String
-  funcao    Funcao
-  ativo     Boolean         @default(true)
-  criadoEm  DateTime        @default(now())
-  push      PushInscricao[]
+  id               String          @id @default(cuid())
+  // Sem uso desde a portaria compartilhada: o acesso vem de Vinculo
+  empresaId        String?
+  empresa          Empresa?        @relation(fields: [empresaId], references: [id])
+  nome             String
+  usuario          String          @unique
+  senhaHash        String
+  funcao           Funcao
+  ativo            Boolean         @default(true)
+  // Dono da plataforma: aprova empresas novas, sem ver dados delas
+  dono             Boolean         @default(false)
+  // Ultima entrada ou saida registrada (conta a inatividade do porteiro)
+  ultimoRegistroEm DateTime?
+  criadoEm         DateTime        @default(now())
+  push             PushInscricao[]
+  vinculos         Vinculo[]
 
   @@index([empresaId])
+}
+
+// Acesso de um usuario a uma empresa. Escritorio e admin tem um so; o
+// porteiro tem um por empresa que atende, cada um aprovado pelo admin dela.
+model Vinculo {
+  id            String        @id @default(cuid())
+  usuarioId     String
+  usuario       Usuario       @relation(fields: [usuarioId], references: [id])
+  empresaId     String
+  empresa       Empresa       @relation(fields: [empresaId], references: [id])
+  status        StatusVinculo @default(PENDENTE)
+  pedidoEm      DateTime      @default(now())
+  decididoPorId String?
+  decididoPor   String?
+  decididoEm    DateTime?
+
+  @@unique([usuarioId, empresaId])
+  @@index([empresaId, status])
+}
+
+// Um admin pede para tirar o outro: vale sozinho em 7 dias se o alvo nao cancelar
+model RemocaoAdmin {
+  id          String        @id @default(cuid())
+  empresaId   String
+  empresa     Empresa       @relation(fields: [empresaId], references: [id])
+  alvoId      String
+  alvoNome    String
+  pedidoPorId String
+  pedidoPor   String
+  pedidoEm    DateTime      @default(now())
+  venceEm     DateTime
+  status      StatusRemocao @default(PENDENTE)
+  decididoEm  DateTime?
+
+  @@index([empresaId, status])
+  @@index([alvoId, status])
 }
 
 model Registro {
