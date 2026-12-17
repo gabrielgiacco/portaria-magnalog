@@ -7,8 +7,8 @@ const barlowSemi = Barlow_Semi_Condensed({ subsets: ["latin"], weight: ["600", "
 const barlowCond = Barlow_Condensed({ subsets: ["latin"], weight: ["600"], variable: "--font-barlow-cond" });
 
 export const metadata: Metadata = {
-  title: "Portaria Magnalog",
-  description: "Entrada e saída de caminhões da Magnalog",
+  title: "Portaria AMG",
+  description: "Entrada e saída de caminhões",
   // Icone "cancela e guarita" (public/icons). Fica fora do login no middleware.
   icons: {
     icon: [
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
     ],
     apple: { url: "/icons/apple-180.png", sizes: "180x180" },
   },
-  appleWebApp: { capable: true, title: "Portaria", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Portaria AMG", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

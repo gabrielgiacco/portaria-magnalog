@@ -36,7 +36,7 @@ export default function LoginPage() {
       <div className="faixa">
         <div className="mx-auto grid max-w-[980px] items-center gap-x-8 gap-y-5 py-[clamp(30px,6vw,60px)] pb-[clamp(40px,7vw,72px)] sm:grid-cols-[minmax(0,1fr)_auto]">
           <div>
-            <h1 className="text-[clamp(36px,8vw,52px)]">Portaria Magnalog</h1>
+            <h1 className="text-[clamp(36px,8vw,52px)]">Portaria AMG</h1>
             <p className="mt-3 max-w-[32em] text-[17px] text-[#dfe7ff]">
               Entrada e saída de caminhões registradas no celular, liberação de saída pelo escritório e comprovante para o motorista.
             </p>

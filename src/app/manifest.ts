@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // Tela de Inicio"). Servido em /manifest.webmanifest, fora do login.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Portaria Magnalog",
-    short_name: "Portaria",
+    name: "Portaria AMG",
+    short_name: "Portaria AMG",
     description: "Entrada e saída de caminhões",
     start_url: "/",
     scope: "/",
