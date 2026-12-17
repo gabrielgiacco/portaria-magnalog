@@ -3,13 +3,13 @@ import type { Funcao } from "@prisma/client";
 // Telas do menu (⋮) por funcao. Esconder o item e conforto; quem barra de
 // verdade e o exigirSessao() de cada rota. A Nova entrada nao e tela: abre em
 // janela por cima (botao laranja do Patio ou item do menu).
-export const ABAS: { href: string; rotulo: string; icone: string; funcoes: Funcao[] }[] = [
-  { href: "/patio", rotulo: "Pátio", icone: "▣", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/historico", rotulo: "Histórico", icone: "☰", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/chat", rotulo: "Chat", icone: "✉", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/agregados", rotulo: "Agregados", icone: "★", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/empresa", rotulo: "Empresa", icone: "⚙", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
-  { href: "/usuarios", rotulo: "Usuários", icone: "☺", funcoes: ["ADMIN"] },
+export const ABAS: { href: string; rotulo: string; funcoes: Funcao[] }[] = [
+  { href: "/patio", rotulo: "Pátio", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
+  { href: "/historico", rotulo: "Histórico", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
+  { href: "/chat", rotulo: "Chat", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
+  { href: "/agregados", rotulo: "Agregados", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
+  { href: "/empresa", rotulo: "Empresa", funcoes: ["ADMIN", "ESCRITORIO", "PORTARIA"] },
+  { href: "/usuarios", rotulo: "Usuários", funcoes: ["ADMIN"] },
 ];
 
 export type Aba = Omit<(typeof ABAS)[number], "funcoes">;

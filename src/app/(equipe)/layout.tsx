@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { abasDe, NOME_FUNCAO } from "@/lib/abas";
 import { serializarEmpresa } from "@/lib/registro-servidor";
-import { Topo } from "@/components/Menu";
+import { Moldura } from "@/components/Menu";
 import { EquipeProvider } from "@/components/EquipeProvider";
 import { ChatProvider } from "@/components/chat/ChatProvider";
 import { EntradaProvider } from "@/components/entrada/EntradaProvider";
@@ -19,8 +19,9 @@ export default async function EquipeLayout({ children }: { children: React.React
     <EquipeProvider eu={{ id, nome, usuario, funcao, empresaId }} empresa={serializarEmpresa(empresa)}>
       <ChatProvider>
         <EntradaProvider>
-          <Topo abas={abasDe(funcao)} empresa={empresa.nome} usuario={`${nome} (${NOME_FUNCAO[funcao]})`} />
-          {children}
+          <Moldura abas={abasDe(funcao)} empresa={empresa.nome} usuario={`${nome} (${NOME_FUNCAO[funcao]})`}>
+            {children}
+          </Moldura>
         </EntradaProvider>
       </ChatProvider>
     </EquipeProvider>

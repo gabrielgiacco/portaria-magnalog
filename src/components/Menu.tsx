@@ -4,135 +4,181 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
+import {
+  BadgeCheck, Building2, History, LayoutGrid, LogOut, MessageCircle, MoreVertical, PanelLeftClose, PanelLeftOpen, Plus, Users,
+  type LucideIcon,
+} from "lucide-react";
 import type { Aba } from "@/lib/abas";
 import { useChat } from "@/components/chat/ChatProvider";
 import { useEntrada } from "@/components/entrada/EntradaProvider";
 
+const ICONES: Record<string, LucideIcon> = {
+  "/patio": LayoutGrid,
+  "/historico": History,
+  "/chat": MessageCircle,
+  "/agregados": BadgeCheck,
+  "/empresa": Building2,
+  "/usuarios": Users,
+};
+const CHAVE_LARGO = "pm.menu.largo";
+
+type Props = { abas: Aba[]; empresa: string; usuario: string; children: React.ReactNode };
+
 /**
- * Topo fino da equipe: botao ⋮ a esquerda (abre o menu lateral), nome da tela
- * e quem esta usando. A bolinha laranja no ⋮ avisa mensagem nova no chat.
+ * Moldura das telas da equipe.
+ *   Computador (md+): barra lateral fixa so com icones; um clique expande e
+ *   mostra os nomes (a escolha fica salva no navegador).
+ *   Celular: topo fino com o botao ⋮, que abre o menu por cima.
  */
-export function Topo({ abas, empresa, usuario }: { abas: Aba[]; empresa: string; usuario: string }) {
+export function Moldura({ abas, empresa, usuario, children }: Props) {
   const atual = usePathname();
   const { naoLidas } = useChat();
-  const [aberto, setAberto] = useState(false);
-  const aba = abas.find((a) => atual === a.href || atual.startsWith(a.href + "/"));
+  const [gaveta, setGaveta] = useState(false);
+  const [largo, setLargo] = useState(false);
+  const aba = abas.find((a) => ativa(atual, a.href));
 
-  // Trocou de tela: fecha o menu
   useEffect(() => {
-    setAberto(false);
+    setLargo(localStorage.getItem(CHAVE_LARGO) === "1");
+  }, []);
+  // Trocou de tela: fecha o menu do celular
+  useEffect(() => {
+    setGaveta(false);
   }, [atual]);
 
+  function alternar() {
+    setLargo((v) => {
+      localStorage.setItem(CHAVE_LARGO, v ? "0" : "1");
+      return !v;
+    });
+  }
+
+  const lista = { abas, atual, naoLidas };
   return (
     <>
-      <header className="faixa sticky top-0 z-30">
-        <div className="mx-auto flex max-w-[980px] items-center gap-3 py-2">
-          <button
-            type="button"
-            aria-label={naoLidas > 0 ? `Abrir menu (${naoLidas} mensagens novas)` : "Abrir menu"}
-            aria-expanded={aberto}
-            onClick={() => setAberto(true)}
-            className="relative h-11 w-11 flex-none rounded-[12px] bg-white/15 text-[26px] font-bold leading-none"
-          >
-            ⋮
-            {naoLidas > 0 && <Bolinha n={naoLidas} className="absolute -right-1 -top-1" />}
-          </button>
-          <div className="min-w-0">
-            <h1 className="truncate text-[20px] leading-tight">{aba?.rotulo ?? "Portaria AMG"}</h1>
-            <p className="truncate text-[12px] text-[#dfe7ff]">
-              {empresa} · {usuario}
-            </p>
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-bl text-white transition-[width] duration-200 md:flex ${largo ? "w-[232px]" : "w-[72px]"}`}
+      >
+        <Marca empresa={empresa} usuario={usuario} largo={largo} />
+        <Itens {...lista} largo={largo} />
+        <button type="button" onClick={alternar} className={`${ITEM} border-t border-white/15`} title={largo ? "Recolher menu" : "Mostrar nomes"}>
+          {largo ? <PanelLeftClose size={22} className="flex-none" /> : <PanelLeftOpen size={22} className="flex-none" />}
+          {largo && <span>Recolher</span>}
+        </button>
+      </aside>
+
+      <div className={`transition-[padding] duration-200 ${largo ? "md:pl-[232px]" : "md:pl-[72px]"}`}>
+        <header className="faixa sticky top-0 z-20">
+          <div className="mx-auto flex max-w-[980px] items-center gap-3 py-2">
+            <button
+              type="button"
+              aria-label={naoLidas > 0 ? `Abrir menu (${naoLidas} mensagens novas)` : "Abrir menu"}
+              aria-expanded={gaveta}
+              onClick={() => setGaveta(true)}
+              className="relative grid h-11 w-11 flex-none place-items-center rounded-[12px] bg-white/15 md:hidden"
+            >
+              <MoreVertical size={24} />
+              {naoLidas > 0 && <Bolinha n={naoLidas} className="absolute -right-1 -top-1" />}
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-[20px] leading-tight">{aba?.rotulo ?? "Portaria AMG"}</h1>
+              <p className="truncate text-[12px] text-[#dfe7ff]">
+                {empresa} · {usuario}
+              </p>
+            </div>
           </div>
+        </header>
+        {children}
+      </div>
+
+      {gaveta && (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <div className="absolute inset-0 bg-[rgba(5,10,25,.55)]" onClick={() => setGaveta(false)} />
+          <nav aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(80vw,300px)] animate-[entrar_.18s_ease-out] flex-col bg-bl text-white shadow-2xl">
+            <Marca empresa={empresa} usuario={usuario} largo />
+            <Itens {...lista} largo onFechar={() => setGaveta(false)} />
+          </nav>
         </div>
-      </header>
-      {aberto && <Gaveta abas={abas} atual={atual} empresa={empresa} usuario={usuario} naoLidas={naoLidas} onFechar={() => setAberto(false)} />}
+      )}
     </>
   );
 }
 
-function Gaveta({
+const ITEM = "flex min-h-[52px] w-full items-center gap-3 px-[25px] text-left text-[16px] font-semibold";
+
+const ativa = (atual: string, href: string) => atual === href || atual.startsWith(href + "/");
+
+function Marca({ empresa, usuario, largo }: { empresa: string; usuario: string; largo: boolean }) {
+  return (
+    <div className={`flex min-h-[72px] items-center gap-3 border-b border-white/15 ${largo ? "px-4" : "justify-center"}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- icone fixo e pequeno */}
+      <img src="/icons/icone.svg" alt="Portaria AMG" className="h-10 w-10 flex-none rounded-[10px]" />
+      {largo && (
+        <div className="min-w-0">
+          <b className="block text-[17px]">Portaria AMG</b>
+          <span className="block truncate text-[12px] text-[#dfe7ff]">
+            {empresa} · {usuario}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Lista do menu. Recolhido (largo = false) mostra so os icones, com o nome no title. */
+function Itens({
   abas,
   atual,
-  empresa,
-  usuario,
   naoLidas,
+  largo,
   onFechar,
 }: {
   abas: Aba[];
   atual: string;
-  empresa: string;
-  usuario: string;
   naoLidas: number;
-  onFechar: () => void;
+  largo: boolean;
+  onFechar?: () => void;
 }) {
   const { abrir } = useEntrada();
-
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
-    document.addEventListener("keydown", tecla);
-    return () => document.removeEventListener("keydown", tecla);
-  }, [onFechar]);
-
-  const item = "flex min-h-[52px] w-full items-center gap-3 border-l-4 px-4 text-left text-[16px] font-semibold";
   return (
-    <div className="fixed inset-0 z-40">
-      <div className="absolute inset-0 bg-[rgba(5,10,25,.55)]" onClick={onFechar} />
-      <nav aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(80vw,300px)] animate-[entrar_.18s_ease-out] flex-col overflow-y-auto bg-bg shadow-2xl">
-        <div className="faixa flex items-center gap-3 py-4">
-          {/* eslint-disable-next-line @next/next/no-img-element -- icone fixo e pequeno */}
-          <img src="/icons/icone.svg" alt="" className="h-11 w-11 flex-none" />
-          <div className="min-w-0">
-            <b className="block text-[18px]">Portaria AMG</b>
-            <span className="block truncate text-[12px] text-[#dfe7ff]">
-              {empresa} · {usuario}
-            </span>
-          </div>
-        </div>
-
-        {abas.map((a) => {
-          const ativa = atual === a.href || atual.startsWith(a.href + "/");
-          return (
-            <Link
-              key={a.href}
-              href={a.href}
-              onClick={onFechar}
-              aria-current={ativa ? "page" : undefined}
-              className={`${item} ${ativa ? "border-or bg-orb text-ort" : "border-transparent text-ink"}`}
-            >
-              <span className="w-6 text-center text-[18px]" aria-hidden>
-                {a.icone}
-              </span>
-              {a.rotulo}
-              {a.href === "/chat" && naoLidas > 0 && <Bolinha n={naoLidas} className="ml-auto" />}
-            </Link>
-          );
-        })}
-        <button
-          type="button"
-          className={`${item} border-transparent text-ink`}
-          onClick={() => {
-            onFechar();
-            abrir();
-          }}
-        >
-          <span className="w-6 text-center text-[18px] text-or" aria-hidden>
-            ＋
-          </span>
-          Nova entrada
-        </button>
-
-        <button
-          type="button"
-          className={`${item} mt-auto border-t border-l-transparent border-t-ln text-rd`}
-          onClick={() => signOut({ callbackUrl: "/login" })}
-        >
-          <span className="w-6 text-center text-[18px]" aria-hidden>
-            ⎋
-          </span>
-          Sair
-        </button>
-      </nav>
-    </div>
+    <nav aria-label="Telas" className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-2">
+      <button
+        type="button"
+        title="Nova entrada"
+        onClick={() => {
+          onFechar?.();
+          abrir();
+        }}
+        className={`${ITEM} mb-1 text-[#ffd0b3]`}
+      >
+        <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-or text-white">
+          <Plus size={18} strokeWidth={3} />
+        </span>
+        {largo && <span>Nova entrada</span>}
+      </button>
+      {abas.map((a) => {
+        const Icone = ICONES[a.href] ?? LayoutGrid;
+        const sel = ativa(atual, a.href);
+        const chat = a.href === "/chat" && naoLidas > 0;
+        return (
+          <Link
+            key={a.href}
+            href={a.href}
+            onClick={onFechar}
+            title={a.rotulo}
+            aria-current={sel ? "page" : undefined}
+            className={`${ITEM} relative ${sel ? "bg-white/15 shadow-[inset_4px_0_0_#e8590c]" : "text-[#dfe7ff] hover:bg-white/10"}`}
+          >
+            <Icone size={22} className="flex-none" />
+            {largo && <span className="truncate">{a.rotulo}</span>}
+            {chat && <Bolinha n={naoLidas} className={largo ? "ml-auto" : "absolute left-[38px] top-[8px]"} />}
+          </Link>
+        );
+      })}
+      <button type="button" title="Sair" onClick={() => signOut({ callbackUrl: "/login" })} className={`${ITEM} mt-auto text-[#ffb4ab] hover:bg-white/10`}>
+        <LogOut size={22} className="flex-none" />
+        {largo && <span>Sair</span>}
+      </button>
+    </nav>
   );
 }
 
