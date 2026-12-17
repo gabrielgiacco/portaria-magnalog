@@ -9,6 +9,15 @@ const barlowCond = Barlow_Condensed({ subsets: ["latin"], weight: ["600"], varia
 export const metadata: Metadata = {
   title: "Portaria Magnalog",
   description: "Entrada e saída de caminhões da Magnalog",
+  // Icone "cancela e guarita" (public/icons). Fica fora do login no middleware.
+  icons: {
+    icon: [
+      { url: "/icons/icone.svg", type: "image/svg+xml" },
+      { url: "/icons/icone-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: "/icons/apple-180.png", sizes: "180x180" },
+  },
+  appleWebApp: { capable: true, title: "Portaria", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
