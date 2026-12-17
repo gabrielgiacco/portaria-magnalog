@@ -33,6 +33,7 @@ type Props = { abas: Aba[]; empresa: string; usuario: string; children: React.Re
 export function Moldura({ abas, empresa, usuario, children }: Props) {
   const atual = usePathname();
   const { naoLidas } = useChat();
+  const { abrir } = useEntrada();
   const [gaveta, setGaveta] = useState(false);
   const [largo, setLargo] = useState(false);
   const aba = abas.find((a) => ativa(atual, a.href));
@@ -59,11 +60,17 @@ export function Moldura({ abas, empresa, usuario, children }: Props) {
         className={`fixed inset-y-0 left-0 z-30 hidden flex-col bg-bl text-white transition-[width] duration-200 md:flex ${largo ? "w-[232px]" : "w-[72px]"}`}
       >
         <Marca empresa={empresa} usuario={usuario} largo={largo} />
-        <Itens {...lista} largo={largo} />
-        <button type="button" onClick={alternar} className={`${ITEM} border-t border-white/15`} title={largo ? "Recolher menu" : "Mostrar nomes"}>
+        <button
+          type="button"
+          onClick={alternar}
+          aria-expanded={largo}
+          title={largo ? "Recolher menu" : "Mostrar nomes"}
+          className={`${ITEM} min-h-[44px] border-b border-white/15 text-[14px] text-[#dfe7ff] hover:bg-white/10`}
+        >
           {largo ? <PanelLeftClose size={22} className="flex-none" /> : <PanelLeftOpen size={22} className="flex-none" />}
-          {largo && <span>Recolher</span>}
+          {largo && <span>Recolher menu</span>}
         </button>
+        <Itens {...lista} largo={largo} />
       </aside>
 
       <div className={`transition-[padding] duration-200 ${largo ? "md:pl-[232px]" : "md:pl-[72px]"}`}>
@@ -87,8 +94,16 @@ export function Moldura({ abas, empresa, usuario, children }: Props) {
             </div>
           </div>
         </header>
-        {children}
+        <div className="pb-24">{children}</div>
       </div>
+
+      <button
+        type="button"
+        onClick={abrir}
+        className="btn btn-o fixed bottom-4 right-4 z-20 min-h-[54px] rounded-full px-6 text-[18px] shadow-[0_6px_16px_rgba(232,89,12,.45)]"
+      >
+        <Plus size={20} strokeWidth={3} /> Entrada
+      </button>
 
       {gaveta && (
         <div className="fixed inset-0 z-40 md:hidden">
@@ -138,23 +153,8 @@ function Itens({
   largo: boolean;
   onFechar?: () => void;
 }) {
-  const { abrir } = useEntrada();
   return (
     <nav aria-label="Telas" className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden py-2">
-      <button
-        type="button"
-        title="Nova entrada"
-        onClick={() => {
-          onFechar?.();
-          abrir();
-        }}
-        className={`${ITEM} mb-1 text-[#ffd0b3]`}
-      >
-        <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-or text-white">
-          <Plus size={18} strokeWidth={3} />
-        </span>
-        {largo && <span>Nova entrada</span>}
-      </button>
       {abas.map((a) => {
         const Icone = ICONES[a.href] ?? LayoutGrid;
         const sel = ativa(atual, a.href);

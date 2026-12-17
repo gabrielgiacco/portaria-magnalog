@@ -19,7 +19,7 @@ export function PatioTela() {
   const [agora, setAgora] = useState(() => Date.now());
   const [sel, setSel] = useState<{ r: RegistroDTO; modo: ModoDetalhe } | null>(null);
   const fechar = useCallback(() => setSel(null), []);
-  const { abrir, versao } = useEntrada();
+  const { versao } = useEntrada();
 
   // Entrada registrada na janela: recarrega na hora (sem esperar os 20 s)
   useEffect(() => {
@@ -58,7 +58,7 @@ export function PatioTela() {
   const total = ordenada?.length ?? 0;
 
   return (
-    <div className="miolo pb-24 pt-3">
+    <div className="miolo pt-3">
       {ordenada && (
         <div className={`mb-3 grid gap-2 ${exige ? "grid-cols-3" : "grid-cols-2"}`}>
           <Conta n={veiculos} texto="no pátio" />
@@ -118,14 +118,6 @@ export function PatioTela() {
           </div>
         </section>
       )}
-
-      <button
-        type="button"
-        onClick={abrir}
-        className="btn btn-o fixed bottom-4 right-4 z-20 min-h-[54px] rounded-full px-6 text-[18px] shadow-[0_6px_16px_rgba(232,89,12,.45)]"
-      >
-        ＋ Entrada
-      </button>
 
       <DetalheRegistro r={sel?.r ?? null} modo={sel?.modo} onFechar={fechar} onMudou={recarregar} />
     </div>
