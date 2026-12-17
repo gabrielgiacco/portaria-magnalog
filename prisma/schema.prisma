@@ -246,6 +246,8 @@ model Foto {
   tipo       TipoFoto
   r2Key      String   @unique
   clientId   String?  @unique
+  // Tirada na hora de registrar a saida (as demais sao da entrada)
+  naSaida    Boolean  @default(false)
   criadoEm   DateTime @default(now())
 
   @@index([registroId])

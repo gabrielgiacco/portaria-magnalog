@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Placa } from "@/components/Placa";
+import { FotosRegistro } from "@/components/fotos/FotosRegistro";
 import { Carimbo } from "@/components/registro/Status";
 import { api } from "@/lib/api";
 import { fD, fDur, fT } from "@/lib/formato";
@@ -59,7 +60,8 @@ export function LiberarForm({ r, onFeito }: Props) {
 }
 
 /**
- * Portaria confirma a saida (lacres, observacao, horario opcional). Com
+ * Portaria confirma a saida (lacres, observacao, fotos opcionais). O horario
+ * e o da confirmacao. Com
  * carreta ou bitrem, marca o que saiu: desmarcar a carreta = ela fica
  * guardada no patio e a retirada vem depois.
  */
@@ -68,15 +70,15 @@ export function SaidaForm({ r, onFeito }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [saiCarreta, setSaiCarreta] = useState(true);
   const [saiBitrem, setSaiBitrem] = useState(true);
+  const [fotosEnviando, setFotosEnviando] = useState(0);
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const sai = String(f.get("sai") || "");
     const ficaram = [r.carreta && !saiCarreta && "carreta", r.bitrem && !saiBitrem && "bitrem"].filter(Boolean);
     setEnviando(true);
     try {
       const n = await api<RegistroDTO>(`/api/registros/${r.id}/saida`, {
-        body: { lacresSai: f.get("lacresSai"), obsSai: f.get("obsSai"), saida: sai ? new Date(sai).toISOString() : "", ficaram },
+        body: { lacresSai: f.get("lacresSai"), obsSai: f.get("obsSai"), ficaram },
       });
       onFeito(
         n,
@@ -118,12 +120,11 @@ export function SaidaForm({ r, onFeito }: Props) {
         )}
         <label><span className="rotulo">Nº dos lacres na saída</span><input name="lacresSai" className="campo" /></label>
         <label><span className="rotulo">Observação</span><input name="obsSai" className="campo" /></label>
-        <label>
-          <span className="rotulo">Horário de saída</span>
-          <input type="datetime-local" name="sai" className="campo" />
-          <small className="mt-1 block text-[13px] text-mu">Em branco = agora.</small>
-        </label>
-        <button className="btn btn-o w-full" disabled={enviando}>{enviando ? "Aguarde…" : "Confirmar saída"}</button>
+        <FotosRegistro registroId={r.id} naSaida onEnviando={setFotosEnviando} />
+        <button className="btn btn-o w-full" disabled={enviando || fotosEnviando > 0}>
+          {enviando ? "Aguarde…" : fotosEnviando > 0 ? "Enviando fotos…" : "Confirmar saída"}
+        </button>
+        <small className="-mt-1 text-center text-[13px] text-mu">A saída fica com o dia e a hora em que você confirmar.</small>
         <p className="erro" role="alert">{erro}</p>
       </form>
     </>

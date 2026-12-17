@@ -24,12 +24,11 @@ export function RetiradaForm({ r, onFeito }: Props) {
     const motorista = String(f.get("motorista") || "").trim();
     if (!placaValida(cavalo)) return setErro("Informe a placa do cavalo que veio buscar (7 caracteres).");
     if (motorista.length < 3) return setErro("Informe o nome do motorista que veio buscar.");
-    const sai = String(f.get("sai") || "");
     setErro("");
     setEnviando(true);
     try {
       const n = await api<RegistroDTO>(`/api/registros/${r.id}/retirada`, {
-        body: { cavalo, motorista, lacres: f.get("lacres"), obs: f.get("obs"), saida: sai ? new Date(sai).toISOString() : "" },
+        body: { cavalo, motorista, lacres: f.get("lacres"), obs: f.get("obs") },
       });
       onFeito(n, `Carreta retirada às ${fT(n.retiradaEm!)} pelo cavalo ${n.retiradaCavalo}.`);
     } catch (x) {
@@ -71,11 +70,6 @@ export function RetiradaForm({ r, onFeito }: Props) {
         </label>
         <label><span className="rotulo">Nº dos lacres</span><input name="lacres" className="campo" /></label>
         <label><span className="rotulo">Observação</span><input name="obs" className="campo" /></label>
-        <label>
-          <span className="rotulo">Horário da retirada</span>
-          <input type="datetime-local" name="sai" className="campo" />
-          <small className="mt-1 block text-[13px] text-mu">Em branco = agora.</small>
-        </label>
         <button className="btn btn-o w-full" disabled={enviando}>{enviando ? "Aguarde…" : "Confirmar retirada"}</button>
         <p className="erro" role="alert">{erro}</p>
       </form>

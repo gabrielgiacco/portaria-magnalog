@@ -1,6 +1,6 @@
 import type { TipoFoto } from "@prisma/client";
 
-export type FotoDTO = { id: string; tipo: TipoFoto; criadoEm: string; url: string };
+export type FotoDTO = { id: string; tipo: TipoFoto; criadoEm: string; url: string; naSaida: boolean };
 
 export const TIPOS_FOTO: { valor: TipoFoto; rotulo: string }[] = [
   { valor: "PLACA", rotulo: "Placa" },

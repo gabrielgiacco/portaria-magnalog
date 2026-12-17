@@ -11,8 +11,8 @@ type Ctx = { params: { id: string } };
 
 const tipoValido = (t: unknown): t is TipoFoto => TIPOS_FOTO.some((x) => x.valor === t);
 
-async function paraDTO(f: { id: string; tipo: TipoFoto; criadoEm: Date; r2Key: string }): Promise<FotoDTO> {
-  return { id: f.id, tipo: f.tipo, criadoEm: f.criadoEm.toISOString(), url: await linkLeitura(f.r2Key) };
+async function paraDTO(f: { id: string; tipo: TipoFoto; criadoEm: Date; r2Key: string; naSaida: boolean }): Promise<FotoDTO> {
+  return { id: f.id, tipo: f.tipo, criadoEm: f.criadoEm.toISOString(), url: await linkLeitura(f.r2Key), naSaida: f.naSaida };
 }
 
 /** GET -> fotos do registro, cada uma com link temporario (10 min). So a equipe. */
@@ -26,7 +26,7 @@ export function GET(_req: Request, { params }: Ctx) {
 }
 
 /**
- * POST { chave, tipo, clientId } -> confirma a foto que o aparelho ja enviou ao
+ * POST { chave, tipo, clientId, naSaida? } -> confirma a foto que o aparelho ja enviou ao
  * R2 pelo link de /assinar. Confere que o arquivo existe, e JPEG e cabe no
  * limite. Mesmo clientId de novo devolve a mesma foto (reenvio nao duplica).
  */
@@ -55,7 +55,7 @@ export function POST(req: Request, { params }: Ctx) {
       throw new ErroHttp(400, "Arquivo recusado: precisa ser foto JPEG de até 3 MB.");
     }
 
-    const f = await prisma.foto.create({ data: { registroId: r.id, tipo: b.tipo, r2Key: chave, clientId } });
+    const f = await prisma.foto.create({ data: { registroId: r.id, tipo: b.tipo, r2Key: chave, clientId, naSaida: b?.naSaida === true } });
     return paraDTO(f);
   });
 }
