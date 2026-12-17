@@ -7,6 +7,7 @@ import { novoId } from "@/lib/id";
 import { placaValida } from "@/lib/placa";
 import type { RegistroDTO } from "@/lib/registro-tipos";
 import { useToast } from "@/components/ui/Toast";
+import { useEquipe } from "@/components/EquipeProvider";
 import { formVazio } from "./tipos";
 import type { Form } from "./tipos";
 import { desfazerAuto, escolherMotorista, paraCorpo, paraForm, preencherPlaca, validarForm } from "./logica";
@@ -17,6 +18,10 @@ import type { DadosPlaca, MotoristaConhecido } from "@/lib/placa-conhecida";
 export function useFormEntrada(editarId: string | null) {
   const router = useRouter();
   const avisar = useToast();
+  const { empresas, ehEscritorio } = useEquipe();
+  // Porteiro de varias empresas escolhe a do caminhao a cada entrada
+  const unica = empresas.length === 1 ? empresas[0].id : "";
+  const [empresaId, setEmpresaId] = useState(unica);
   const [form, setForm] = useState<Form>(formVazio);
   const [carregando, setCarregando] = useState(Boolean(editarId));
   const [erroCarga, setErroCarga] = useState("");
@@ -44,7 +49,9 @@ export function useFormEntrada(editarId: string | null) {
     setErroCarga("");
     api<RegistroDTO>(`/api/registros/${editarId}`)
       .then((r) => {
-        if (vivo) setForm(paraForm(r));
+        if (!vivo) return;
+        setForm(paraForm(r));
+        setEmpresaId(r.empresaId);
       })
       .catch((x) => {
         if (vivo) setErroCarga((x as Error).message);
@@ -69,7 +76,7 @@ export function useFormEntrada(editarId: string | null) {
     if (Object.keys(auto).length) setForm(desfazerAuto(formRef.current, auto));
     if (!placaValida(placa)) return;
     let vivo = true;
-    api<DadosPlaca>(`/api/registros/ultimo?placa=${placa}`)
+    api<DadosPlaca>(`/api/registros/ultimo?placa=${placa}${empresaId ? `&empresa=${empresaId}` : ""}`)
       .then((d) => {
         if (!vivo) return;
         setDados(d);
@@ -82,7 +89,7 @@ export function useFormEntrada(editarId: string | null) {
     return () => {
       vivo = false;
     };
-  }, [placa, editarId]);
+  }, [placa, editarId, empresaId]);
 
   /** Motorista tocado na lista; null = "Outro motorista" (campos limpos para digitar). */
   const escolher = useCallback((m: MotoristaConhecido | null) => {
@@ -100,7 +107,7 @@ export function useFormEntrada(editarId: string | null) {
 
   async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const msg = validarForm(form);
+    const msg = !editarId && !empresaId ? "Escolha a empresa do caminhão." : validarForm(form);
     if (msg) {
       setErro(msg);
       return;
@@ -111,16 +118,17 @@ export function useFormEntrada(editarId: string | null) {
       if (editarId) {
         await api(`/api/registros/${editarId}`, { method: "PATCH", body: paraCorpo(form) });
         avisar("Registro atualizado.");
-        router.push("/historico");
+        router.push(ehEscritorio ? "/historico" : "/patio");
         return;
       }
       if (!clientIdRef.current) clientIdRef.current = novoId();
       const r = await api<RegistroDTO>("/api/registros", {
-        body: { ...paraCorpo(form), clientId: clientIdRef.current },
+        body: { ...paraCorpo(form), clientId: clientIdRef.current, empresaId },
       });
       clientIdRef.current = null;
       autoRef.current = {};
       setForm(formVazio());
+      setEmpresaId(unica);
       setSalvo(r);
       window.scrollTo(0, 0);
     } catch (x) {
@@ -132,5 +140,6 @@ export function useFormEntrada(editarId: string | null) {
 
   return {
     form, set, erro, enviando, carregando, erroCarga, dados, escolhido, escolher, enviar, salvo, fecharSalvo,
+    empresaId, setEmpresaId,
   };
 }

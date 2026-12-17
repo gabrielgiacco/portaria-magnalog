@@ -12,9 +12,12 @@ export const PLACA_PROPS = { autoComplete: "off", autoCapitalize: "characters", 
  * Placa do cavalo. No cadastro novo o cursor ja comeca aqui e, enquanto se
  * digita, aparecem as placas ja vistas que comecam igual (somem com a placa completa).
  */
-export function CampoPlaca({ form, set, novo }: { form: Form; set: SetCampo; novo: boolean }) {
+export function CampoPlaca({ form, set, novo, empresaId }: { form: Form; set: SetCampo; novo: boolean; empresaId: string }) {
   const [aberta, setAberta] = useState(false);
-  const url = novo && aberta && form.placa && !placaValida(form.placa) ? `/api/registros/sugestoes?placa=${form.placa}` : null;
+  const url =
+    novo && aberta && form.placa && !placaValida(form.placa)
+      ? `/api/registros/sugestoes?placa=${form.placa}${empresaId ? `&empresa=${empresaId}` : ""}`
+      : null;
   const placas = useSugestoes<PlacaSugerida>(url);
   return (
     <Campo rotulo="Placa do cavalo" obrigatorio>

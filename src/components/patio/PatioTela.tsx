@@ -11,11 +11,20 @@ import { guardada, type RegistroDTO } from "@/lib/registro-tipos";
 
 type Grupo = { titulo: string; itens: RegistroDTO[] };
 
-/** Quem esta no patio agora, em cards. Recarrega sozinho (ver useRegistros). */
+/**
+ * Quem esta no patio agora, em cards. Recarrega sozinho (ver useRegistros).
+ * Porteiro de varias empresas ve todas juntas, com a etiqueta e um filtro.
+ */
 export function PatioTela() {
-  const { empresa, ehEscritorio } = useEquipe();
-  const exige = empresa.exigeLiberacao;
-  const { lista, erro, recarregar } = useRegistros({ escopo: "patio" });
+  const { empresas, empresaDe, varias, ehEscritorio } = useEquipe();
+  const [filtro, setFiltro] = useState("");
+  const visiveis = filtro ? empresas.filter((e) => e.id === filtro) : empresas;
+  // Cada empresa decide se a saida exige liberacao
+  const exige = visiveis.some((e) => e.exigeLiberacao);
+  const exigeDe = useCallback((r: RegistroDTO) => empresaDe(r.empresaId).exigeLiberacao, [empresaDe]);
+  const nomeDe = (r: RegistroDTO) => (varias ? empresaDe(r.empresaId).nome : undefined);
+  const { lista: todos, erro, recarregar } = useRegistros({ escopo: "patio" });
+  const lista = useMemo(() => (todos && filtro ? todos.filter((r) => r.empresaId === filtro) : todos), [todos, filtro]);
   const [agora, setAgora] = useState(() => Date.now());
   const [sel, setSel] = useState<{ r: RegistroDTO; modo: ModoDetalhe } | null>(null);
   const fechar = useCallback(() => setSel(null), []);
@@ -47,18 +56,35 @@ export function PatioTela() {
     if (!ordenada) return [];
     const caminhoes = ordenada.filter((r) => !guardada(r));
     if (!exige) return [{ titulo: "No pátio", itens: caminhoes }];
+    const espera = (r: RegistroDTO) => r.status === "PATIO" && exigeDe(r);
     return [
-      { titulo: "Aguardando liberação do escritório", itens: caminhoes.filter((r) => r.status === "PATIO") },
-      { titulo: "Liberados para sair", itens: caminhoes.filter((r) => r.status === "LIBERADO") },
+      { titulo: "Aguardando liberação do escritório", itens: caminhoes.filter(espera) },
+      { titulo: "Liberados para sair", itens: caminhoes.filter((r) => !espera(r)) },
     ];
-  }, [ordenada, exige]);
+  }, [ordenada, exige, exigeDe]);
 
-  const aguardando = exige && ordenada ? ordenada.filter((r) => r.status === "PATIO").length : 0;
+  const aguardando = exige && ordenada ? ordenada.filter((r) => r.status === "PATIO" && exigeDe(r)).length : 0;
   const veiculos = ordenada ? ordenada.length - carretas.length : 0;
   const total = ordenada?.length ?? 0;
 
   return (
     <div className="miolo pt-3">
+      {varias && (
+        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Empresa">
+          {[{ id: "", nome: "Todas" }, ...empresas].map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              aria-pressed={filtro === e.id}
+              onClick={() => setFiltro(e.id)}
+              className={`rounded-full border-[1.5px] px-4 py-[6px] text-[14px] font-semibold ${filtro === e.id ? "border-bl bg-bl text-white" : "border-ln bg-pn"}`}
+            >
+              {e.nome}
+            </button>
+          ))}
+        </div>
+      )}
+
       {ordenada && (
         <div className={`mb-3 grid gap-2 ${exige ? "grid-cols-3" : "grid-cols-2"}`}>
           <Conta n={veiculos} texto="no pátio" />
@@ -87,7 +113,8 @@ export function PatioTela() {
                     key={r.id}
                     r={r}
                     agora={agora}
-                    exige={exige}
+                    exige={exigeDe(r)}
+                    empresa={nomeDe(r)}
                     ehEscritorio={ehEscritorio}
                     onDetalhes={() => setSel({ r, modo: "detalhe" })}
                     onLiberar={() => setSel({ r, modo: "liberar" })}
@@ -108,7 +135,8 @@ export function PatioTela() {
                 key={r.id}
                 r={r}
                 agora={agora}
-                exige={exige}
+                exige={exigeDe(r)}
+                empresa={nomeDe(r)}
                 ehEscritorio={ehEscritorio}
                 onDetalhes={() => setSel({ r, modo: "detalhe" })}
                 onLiberar={() => setSel({ r, modo: "liberar" })}

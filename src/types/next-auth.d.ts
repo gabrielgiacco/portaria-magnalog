@@ -8,6 +8,8 @@ declare module "next-auth" {
       usuario: string;
       funcao: Funcao;
       empresaId: string;
+      empresas: string[];
+      dono: boolean;
       ativo: boolean;
     };
   }
@@ -16,7 +18,8 @@ declare module "next-auth" {
 declare module "next-auth/jwt" {
   interface JWT {
     funcao?: Funcao;
-    empresaId?: string;
+    empresas?: string[];
+    dono?: boolean;
     usuario?: string;
     ativo?: boolean;
   }

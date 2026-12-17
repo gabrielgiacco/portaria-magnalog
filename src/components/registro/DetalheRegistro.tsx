@@ -41,7 +41,7 @@ export function DetalheRegistro({
 }
 
 function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoInicial: ModoDetalhe; onFechar: () => void; onMudou: () => void }) {
-  const { empresa, ehEscritorio } = useEquipe();
+  const { empresaDe, ehEscritorio } = useEquipe();
   const toast = useToast();
   const router = useRouter();
   const [modo, setModo] = useState<ModoDetalhe>(modoInicial);
@@ -78,6 +78,8 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
     }
   }
 
+  // Regras da empresa do caminhao (o porteiro pode atender varias)
+  const empresa = empresaDe(r.empresaId);
   const exige = empresa.exigeLiberacao;
   // Caminhao inteiro ainda dentro (PATIO/LIBERADO) x carreta guardada depois que o cavalo saiu.
   const caminhao = r.status === "PATIO" || r.status === "LIBERADO";

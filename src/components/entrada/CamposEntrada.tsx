@@ -12,6 +12,7 @@ import { CampoPlaca, PLACA_PROPS } from "./CampoPlaca";
 import { Campo, Linha, Rotulo, ligar } from "./Campos";
 import { EscolhaMotorista } from "./EscolhaMotorista";
 import type { useFormEntrada } from "./useFormEntrada";
+import { useEquipe } from "@/components/EquipeProvider";
 
 const OPERACOES: { valor: Operacao; rotulo: string }[] = [
   { valor: "DESCARGA", rotulo: NOME_OPERACAO.DESCARGA },
@@ -38,6 +39,7 @@ export function CamposEntrada({
 }) {
   const { form, set } = h;
   const novo = !editando;
+  const { empresas, varias } = useEquipe();
   // Setor de um registro antigo pode nao estar mais na lista: mantem o valor.
   const opcoesSetor = form.setor && !setores.includes(form.setor) ? [...setores, form.setor] : setores;
   // Na edicao, "Mais dados" ja abre se houver algo preenchido la dentro
@@ -48,8 +50,19 @@ export function CamposEntrada({
 
   return (
     <div className="grid gap-[10px]">
+      {novo && varias && (
+        <Campo rotulo="Empresa" obrigatorio>
+          <Segmentado
+            rotulo="Empresa"
+            compacto
+            opcoes={empresas.map((e) => ({ valor: e.id, rotulo: e.nome }))}
+            valor={h.empresaId}
+            onChange={h.setEmpresaId}
+          />
+        </Campo>
+      )}
       <Linha>
-        <CampoPlaca form={form} set={set} novo={novo} />
+        <CampoPlaca form={form} set={set} novo={novo} empresaId={h.empresaId} />
         <Campo rotulo="Carreta">
           <input
             {...PLACA_PROPS}
@@ -63,7 +76,7 @@ export function CamposEntrada({
       {novo && <AvisoAgregado agregado={h.dados?.agregado ?? null} />}
       {novo && <EscolhaMotorista motoristas={h.dados?.motoristas ?? []} escolhido={h.escolhido} onEscolher={h.escolher} />}
 
-      <CampoNome form={form} set={set} novo={novo} onEscolher={h.escolher} />
+      <CampoNome form={form} set={set} novo={novo} empresaId={h.empresaId} onEscolher={h.escolher} />
       <Linha>
         <Campo rotulo="CPF" obrigatorio>
           <input

@@ -29,8 +29,9 @@ export function Entrada() {
 
 function EditarRegistro({ id }: { id: string }) {
   const router = useRouter();
-  const { empresa } = useEquipe();
+  const { empresaDe, ehEscritorio } = useEquipe();
   const h = useFormEntrada(id);
+  const voltar = ehEscritorio ? "/historico" : "/patio";
 
   if (h.carregando) {
     return (
@@ -43,8 +44,8 @@ function EditarRegistro({ id }: { id: string }) {
     return (
       <div className="miolo max-w-[700px]">
         <p className="erro" role="alert">{h.erroCarga}</p>
-        <Link href="/historico" className="btn btn-g mt-3">
-          Voltar ao histórico
+        <Link href={voltar} className="btn btn-g mt-3">
+          Voltar
         </Link>
       </div>
     );
@@ -57,13 +58,13 @@ function EditarRegistro({ id }: { id: string }) {
           <h2 className="text-[24px]">Editar registro</h2>
           <p className="text-sm text-mu">A alteração fica marcada com seu nome e o horário.</p>
         </div>
-        <button type="button" className="btn btn-g" onClick={() => router.push("/historico")}>
+        <button type="button" className="btn btn-g" onClick={() => router.push(voltar)}>
           Cancelar
         </button>
       </div>
 
       <form onSubmit={h.enviar} noValidate>
-        <CamposEntrada h={h} setores={empresa.setores} editando />
+        <CamposEntrada h={h} setores={empresaDe(h.empresaId).setores} editando />
         <div className="sticky bottom-0 grid gap-1 bg-gradient-to-t from-bg to-transparent pb-3 pt-6">
           <button type="submit" className="btn btn-o w-full" disabled={h.enviando}>
             {h.enviando ? "Aguarde…" : "Salvar alterações"}

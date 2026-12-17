@@ -12,14 +12,18 @@ import { EntradaProvider } from "@/components/entrada/EntradaProvider";
 export default async function EquipeLayout({ children }: { children: React.ReactNode }) {
   const s = await getServerSession(authOptions);
   if (!s?.user?.id || !s.user.ativo) redirect("/login");
-  const empresa = await prisma.empresa.findUniqueOrThrow({ where: { id: s.user.empresaId } });
-  const { id, nome, usuario, funcao, empresaId } = s.user;
+  const { id, nome, usuario, funcao, empresaId, empresas: ids, dono } = s.user;
+  const empresas = await prisma.empresa.findMany({ where: { id: { in: ids } }, orderBy: { nome: "asc" } });
 
   return (
-    <EquipeProvider eu={{ id, nome, usuario, funcao, empresaId }} empresa={serializarEmpresa(empresa)}>
+    <EquipeProvider eu={{ id, nome, usuario, funcao, empresaId, dono }} empresas={empresas.map(serializarEmpresa)}>
       <ChatProvider>
         <EntradaProvider>
-          <Moldura abas={abasDe(funcao)} empresa={empresa.nome} usuario={`${nome} (${NOME_FUNCAO[funcao]})`}>
+          <Moldura
+            abas={abasDe(funcao, dono)}
+            empresa={empresas.map((e) => e.nome).join(" · ")}
+            usuario={`${nome} (${NOME_FUNCAO[funcao]})`}
+          >
             {children}
           </Moldura>
         </EntradaProvider>

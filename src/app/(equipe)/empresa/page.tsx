@@ -7,7 +7,7 @@ import { Setores } from "@/components/empresa/Setores";
 import { RegistrosExemplo } from "@/components/empresa/RegistrosExemplo";
 
 export default async function EmpresaPage() {
-  await exigirPagina(["ADMIN", "ESCRITORIO", "PORTARIA"]);
+  await exigirPagina(["ADMIN", "ESCRITORIO"]);
   return (
     <div className="miolo">
       <Secao titulo="QR codes da portaria">

@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { ErroHttp, exigirSessao, responder } from "@/lib/sessao";
+import { marcarAtividade } from "@/lib/acesso-servidor";
 import { dataInformada, registroDaEmpresa, serializar } from "@/lib/registro-servidor";
 import { placaN, placaValida } from "@/lib/placa";
 import { podeRetirar, type RetiradaInput } from "@/lib/registro-tipos";
@@ -14,9 +15,9 @@ type Ctx = { params: { id: string } };
 export function POST(req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao();
-    const atual = await registroDaEmpresa(params.id, eu.empresaId);
+    const atual = await registroDaEmpresa(params.id, eu);
     if (atual.status !== "CARRETA" && atual.status !== "CARRETA_LIBERADA") throw new ErroHttp(409, "Não há carreta guardada nesse registro.");
-    const empresa = await prisma.empresa.findUniqueOrThrow({ where: { id: eu.empresaId }, select: { exigeLiberacao: true } });
+    const empresa = await prisma.empresa.findUniqueOrThrow({ where: { id: atual.empresaId }, select: { exigeLiberacao: true } });
     if (!podeRetirar(atual, empresa.exigeLiberacao)) throw new ErroHttp(409, "A retirada da carreta ainda não foi liberada pelo escritório.");
 
     const b = (await req.json().catch(() => ({}))) as RetiradaInput;
@@ -41,6 +42,7 @@ export function POST(req: Request, { params }: Ctx) {
       },
     });
     if (!n.count) throw new ErroHttp(409, "A situação da carreta mudou agora há pouco. Atualize o pátio.");
+    await marcarAtividade(eu.id);
     return serializar(await prisma.registro.findUniqueOrThrow({ where: { id: atual.id } }));
   });
 }

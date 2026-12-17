@@ -4,13 +4,13 @@ import Link from "next/link";
 import { QrCode, linkMotorista } from "@/components/ui/QrCode";
 import { useMontado } from "./util";
 
-/** Cartaz para imprimir e colar na parede: o QR da consulta do motorista. */
-export function PlacaCartaz({ nome }: { nome: string }) {
+/** Cartaz para imprimir e colar na parede: o QR da consulta do motorista (um so para todas as empresas). */
+export function PlacaCartaz() {
   const montado = useMontado();
   return (
     <main className="min-h-screen bg-white text-[#0e1626]">
       <div className="mx-auto grid max-w-[560px] justify-items-center gap-[18px] px-6 py-10 text-center">
-        <p className="text-sm uppercase tracking-[.12em] text-[#1b3f94]">{nome} · PORTARIA</p>
+        <p className="text-sm uppercase tracking-[.12em] text-[#1b3f94]">PORTARIA AMG</p>
         <h1 className="text-[44px]">Motorista, consulte aqui</h1>
         <p className="text-[19px]">Entrada, liberação de saída e regras do pátio</p>
         <div className="rounded-2xl border-[3px] border-[#0e1626] p-[14px]">

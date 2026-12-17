@@ -10,7 +10,7 @@ type Ctx = { params: { id: string } };
 export function GET(_req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao();
-    return serializar(await registroDaEmpresa(params.id, eu.empresaId));
+    return serializar(await registroDaEmpresa(params.id, eu));
   });
 }
 
@@ -18,7 +18,7 @@ export function GET(_req: Request, { params }: Ctx) {
 export function PATCH(req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao();
-    const atual = await registroDaEmpresa(params.id, eu.empresaId);
+    const atual = await registroDaEmpresa(params.id, eu);
     const b = (await req.json().catch(() => ({}))) as EntradaInput;
     const d = validarEntrada({ ...b, entrada: b.entrada || atual.entrada.toISOString() });
     if (atual.saida && d.entrada > atual.saida) throw new ErroHttp(400, "A entrada não pode ficar depois da saída.");
@@ -34,7 +34,7 @@ export function PATCH(req: Request, { params }: Ctx) {
 export function DELETE(_req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao(ESCRITORIO);
-    const atual = await registroDaEmpresa(params.id, eu.empresaId);
+    const atual = await registroDaEmpresa(params.id, eu);
     const fotos = await prisma.foto.findMany({ where: { registroId: atual.id }, select: { r2Key: true } });
     await prisma.registro.delete({ where: { id: atual.id } }); // as linhas de Foto vao junto (cascade)
     // Arquivo que falhar ao apagar fica no bucket e some pela regra de 12 meses do R2

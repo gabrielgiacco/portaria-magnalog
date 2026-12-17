@@ -12,7 +12,7 @@ import { FOTOS_MAX_POR_REGISTRO, TIPOS_FOTO } from "@/lib/foto-tipos";
 export function POST(req: Request, { params }: { params: { id: string } }) {
   return responder(async () => {
     const eu = await exigirSessao();
-    const r = await registroDaEmpresa(params.id, eu.empresaId);
+    const r = await registroDaEmpresa(params.id, eu);
     const b = await req.json().catch(() => ({}));
     if (!TIPOS_FOTO.some((t) => t.valor === b?.tipo)) throw new ErroHttp(400, "Tipo de foto inválido.");
     const total = await prisma.foto.count({ where: { registroId: r.id } });

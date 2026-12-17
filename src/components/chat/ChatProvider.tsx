@@ -15,7 +15,7 @@ type Chat = {
   aberto: boolean;
   naoLidas: number;
   erro: string;
-  enviar: (texto: string) => Promise<void>;
+  enviar: (texto: string, empresaId: string) => Promise<void>;
 };
 
 const Ctx = createContext<Chat | null>(null);
@@ -113,8 +113,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     document.title = naoLidas ? `(${naoLidas}) ${base}` : base;
   }, [naoLidas]);
 
-  const enviar = useCallback(async (texto: string) => {
-    const m = await api<MensagemDTO>("/api/chat", { body: { texto } });
+  const enviar = useCallback(async (texto: string, empresaId: string) => {
+    const m = await api<MensagemDTO>("/api/chat", { body: { texto, empresaId } });
     if (ids.current.has(m.id)) return;
     ids.current.add(m.id);
     setMensagens((atual) => [...(atual ?? []), m]);

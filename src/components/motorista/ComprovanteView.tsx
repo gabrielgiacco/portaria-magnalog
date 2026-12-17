@@ -27,6 +27,8 @@ export function ComprovanteView({
   const [atual, ...anteriores] = registros;
   const primeiro = atual.motorista.trim().split(/\s+/)[0] ?? "";
   const nome = primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase();
+  // Entrou em mais de uma empresa do condominio: cada linha diz qual
+  const variasEmpresas = new Set(registros.map((r) => r.empresaNome)).size > 1;
 
   return (
     <main>
@@ -62,6 +64,7 @@ export function ComprovanteView({
                       <strong className="block">{fDY(r.entrada)}</strong>
                       <span className="text-sm text-mu">
                         {fT(r.entrada)} → {r.saida ? fT(r.saida) : "no pátio"}
+                        {variasEmpresas ? ` · ${r.empresaNome}` : ""}
                         {origem ? ` · ${origem}` : ""}
                       </span>
                     </div>

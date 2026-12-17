@@ -19,7 +19,7 @@ async function paraDTO(f: { id: string; tipo: TipoFoto; criadoEm: Date; r2Key: s
 export function GET(_req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao();
-    const r = await registroDaEmpresa(params.id, eu.empresaId);
+    const r = await registroDaEmpresa(params.id, eu);
     const fotos = await prisma.foto.findMany({ where: { registroId: r.id }, orderBy: { criadoEm: "asc" } });
     return Promise.all(fotos.map(paraDTO));
   });
@@ -33,7 +33,7 @@ export function GET(_req: Request, { params }: Ctx) {
 export function POST(req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao();
-    const r = await registroDaEmpresa(params.id, eu.empresaId);
+    const r = await registroDaEmpresa(params.id, eu);
     const b = await req.json().catch(() => ({}));
     const chave = String(b?.chave ?? "");
     const clientId = String(b?.clientId ?? "").slice(0, 64) || null;

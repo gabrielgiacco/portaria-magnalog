@@ -4,6 +4,16 @@ import bcrypt from "bcryptjs";
 import type { Funcao } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { bloqueado, extrairIp, registrarTentativa, MENSAGEM_BLOQUEIO } from "@/lib/rate-limit";
+import { carregarAcesso, type EstadoAcesso } from "@/lib/acesso-servidor";
+
+// Mensagens do login para quem acertou a senha mas nao pode entrar. PARADA e
+// codigo: a tela de login mostra o texto e o botao de pedir liberacao de novo.
+const RECUSA: Record<Exclude<EstadoAcesso, "OK">, string> = {
+  DESATIVADO: "Usuário desativado. Fale com o administrador.",
+  AGUARDANDO: "Seu cadastro está aguardando a aprovação do administrador da empresa.",
+  PARADA: "PARADA",
+  SEM_ACESSO: "Sua conta não tem acesso a nenhuma empresa. Fale com o administrador.",
+};
 
 // Reduzido de tms-magnalog/src/lib/authOptions.ts: so usuario e senha, sem Google.
 
@@ -26,9 +36,10 @@ export const authOptions: NextAuthOptions = {
 
         const u = await prisma.usuario.findUnique({ where: { usuario } });
         const ok = !!u && (await bcrypt.compare(senha, u.senhaHash));
-        await registrarTentativa("LOGIN", usuario, ip, ok && !!u?.ativo);
+        await registrarTentativa("LOGIN", usuario, ip, ok);
         if (!u || !ok) return null;
-        if (!u.ativo) throw new Error("Usuário desativado. Fale com o administrador.");
+        const a = await carregarAcesso(u.id);
+        if (a.estado !== "OK") throw new Error(RECUSA[a.estado]);
         return { id: u.id, name: u.nome };
       },
     }),
@@ -42,23 +53,26 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) token.sub = user.id;
       if (!token.sub) return token;
-      let u;
+      let a;
       try {
-        u = await prisma.usuario.findUnique({ where: { id: token.sub } });
+        a = await carregarAcesso(token.sub);
       } catch (err) {
         // Falha momentanea do banco nao pode derrubar a sessao (mesma licao do TMS)
         console.error("[auth] falha ao reler usuario:", (err as Error)?.message);
         return token;
       }
+      const u = a.usuario;
       if (!u) {
         token.ativo = false;
         return token;
       }
       token.name = u.nome;
       token.funcao = u.funcao;
-      token.empresaId = u.empresaId;
+      token.empresas = a.empresas;
+      token.dono = u.dono;
       token.usuario = u.usuario;
-      token.ativo = u.ativo;
+      // Sem empresa aprovada (aguardando, parado, removido) a sessao para de valer
+      token.ativo = a.estado === "OK";
       return token;
     },
     async session({ session, token }) {
@@ -67,8 +81,11 @@ export const authOptions: NextAuthOptions = {
         nome: (token.name as string) || "",
         usuario: token.usuario as string,
         funcao: token.funcao as Funcao,
-        empresaId: token.empresaId as string,
-        ativo: token.ativo !== false,
+        // Escritorio e admin tem uma empresa so; o porteiro, as que atende
+        empresas: token.empresas ?? [],
+        empresaId: token.empresas?.[0] ?? "",
+        dono: token.dono === true,
+        ativo: token.ativo !== false && !!token.empresas?.length,
       };
       return session;
     },

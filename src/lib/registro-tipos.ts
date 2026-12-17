@@ -20,6 +20,7 @@ export type CampoTexto = (typeof CAMPOS_TEXTO)[number];
 export type RegistroDTO = {
   id: string;
   clientId: string;
+  empresaId: string;
   placa: string;
   carreta: string | null;
   bitrem: string | null;
@@ -74,12 +75,14 @@ export type RegistroDTO = {
 /** Corpo de POST /api/registros e PATCH /api/registros/[id]. */
 export type EntradaInput = Partial<Record<CampoTexto, string>> & {
   clientId?: string; // obrigatorio no POST
+  empresaId?: string; // porteiro de varias empresas: a do caminhao
   operacao: Operacao;
   lacres?: "com" | "sem" | "";
   entrada?: string; // ISO; vazio = agora
 };
 
 export type EmpresaDTO = {
+  id: string;
   nome: string;
   slug: string;
   exigeLiberacao: boolean;
@@ -96,8 +99,8 @@ export type ComprovanteMotorista = Pick<
 >;
 
 export type ConsultaMotorista = {
-  empresa: EmpresaDTO;
-  registros: ComprovanteMotorista[]; // mais recente primeiro
+  empresa: EmpresaDTO; // a do registro mais recente (regras e ciencia)
+  registros: (ComprovanteMotorista & { empresaNome: string })[]; // mais recente primeiro
 };
 
 export const dentro = (r: { status: Status }) => r.status !== "SAIU";

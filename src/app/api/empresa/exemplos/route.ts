@@ -4,7 +4,7 @@ import { ESCRITORIO, exigirSessao, responder } from "@/lib/sessao";
 /** Quantos registros de exemplo existem (para mostrar o botao). */
 export function GET() {
   return responder(async () => {
-    const eu = await exigirSessao();
+    const eu = await exigirSessao(ESCRITORIO);
     return { total: await prisma.registro.count({ where: { empresaId: eu.empresaId, exemplo: true } }) };
   });
 }

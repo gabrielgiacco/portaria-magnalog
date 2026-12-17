@@ -8,9 +8,13 @@ import { CONTATOS_WHATSAPP, HORARIO_CHAT, foneF, linkWhatsapp } from "@/lib/expe
 import { fD, fT, mesmoDia } from "@/lib/formato";
 import { TEXTO_MAX } from "@/lib/chat-tipos";
 
-/** Chat geral entre escritorio e portaria. Fora do horario, manda chamar no WhatsApp. */
+/**
+ * Chat geral entre escritorio e portaria. Fora do horario, manda chamar no
+ * WhatsApp. O porteiro de varias empresas tem uma conversa com cada uma.
+ */
 export function ChatTela() {
-  const { eu } = useEquipe();
+  const { eu, empresa, empresas, varias } = useEquipe();
+  const [conversa, setConversa] = useState(empresa.id);
   const { mensagens, aberto, erro, enviar } = useChat();
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -22,7 +26,10 @@ export function ChatTela() {
     setPermissao("Notification" in window ? Notification.permission : "sem");
   }, []);
 
-  const ordenadas = useMemo(() => [...(mensagens ?? [])].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)), [mensagens]);
+  const ordenadas = useMemo(
+    () => (mensagens ?? []).filter((m) => m.empresaId === conversa).sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)),
+    [mensagens, conversa],
+  );
 
   // Com chaves: o Chrome novo devolve uma Promise do scrollIntoView, e o React
   // trataria esse retorno como funcao de limpeza ("destroy is not a function")
@@ -37,7 +44,7 @@ export function ChatTela() {
     setEnviando(true);
     setErroEnvio("");
     try {
-      await enviar(t);
+      await enviar(t, conversa);
       setTexto("");
     } catch (x) {
       setErroEnvio((x as Error).message);
@@ -52,6 +59,22 @@ export function ChatTela() {
         <h2 className="text-[26px]">Chat</h2>
         <span className={`tag ${aberto ? "tag-k" : "tag-p"}`}>{aberto ? "Aberto agora" : "Fechado agora"}</span>
       </div>
+
+      {varias && (
+        <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Conversa">
+          {empresas.map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              aria-pressed={conversa === e.id}
+              onClick={() => setConversa(e.id)}
+              className={`rounded-full border-[1.5px] px-4 py-[6px] text-[14px] font-semibold ${conversa === e.id ? "border-bl bg-bl text-white" : "border-ln bg-pn"}`}
+            >
+              {e.nome}
+            </button>
+          ))}
+        </div>
+      )}
 
       {permissao === "default" && (
         <button

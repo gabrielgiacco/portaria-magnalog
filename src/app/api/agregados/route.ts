@@ -5,10 +5,10 @@ import { CAMPOS_AGREGADO, lerAgregado } from "@/lib/agregado";
 
 export const dynamic = "force-dynamic";
 
-/** GET /api/agregados -> lista toda (a portaria tambem consulta). */
+/** GET /api/agregados -> lista toda (escritorio; a portaria ve o aviso na Entrada). */
 export function GET() {
   return responder(async () => {
-    const u = await exigirSessao();
+    const u = await exigirSessao(ESCRITORIO);
     return prisma.agregado.findMany({
       where: { empresaId: u.empresaId },
       orderBy: [{ ativo: "desc" }, { motorista: "asc" }],

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-  BadgeCheck, Building2, History, LayoutGrid, LogOut, MessageCircle, MoreVertical, PanelLeftClose, PanelLeftOpen, Plus, Users,
+  BadgeCheck, Building2, History, LayoutGrid, LogOut, MessageCircle, MoreVertical, PanelLeftClose, PanelLeftOpen, Plus, ShieldCheck, UserRound, Users,
   type LucideIcon,
 } from "lucide-react";
 import type { Aba } from "@/lib/abas";
@@ -19,6 +19,8 @@ const ICONES: Record<string, LucideIcon> = {
   "/agregados": BadgeCheck,
   "/empresa": Building2,
   "/usuarios": Users,
+  "/conta": UserRound,
+  "/plataforma": ShieldCheck,
 };
 const CHAVE_LARGO = "pm.menu.largo";
 

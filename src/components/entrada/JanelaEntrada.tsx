@@ -15,7 +15,7 @@ import { useFormEntrada } from "./useFormEntrada";
  */
 export function JanelaEntrada({ onFechar, onSalvou }: { onFechar: () => void; onSalvou: () => void }) {
   const router = useRouter();
-  const { empresa } = useEquipe();
+  const { empresaDe } = useEquipe();
   const h = useFormEntrada(null);
   const salvo = h.salvo;
 
@@ -57,7 +57,7 @@ export function JanelaEntrada({ onFechar, onSalvou }: { onFechar: () => void; on
         {salvo ? (
           <ComprovanteEntrada
             registro={salvo}
-            exigeLiberacao={empresa.exigeLiberacao}
+            exigeLiberacao={empresaDe(salvo.empresaId).exigeLiberacao}
             onNova={h.fecharSalvo}
             onVer={() => {
               onFechar();
@@ -67,7 +67,7 @@ export function JanelaEntrada({ onFechar, onSalvou }: { onFechar: () => void; on
         ) : (
           <form onSubmit={h.enviar} noValidate className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-              <CamposEntrada h={h} setores={empresa.setores} editando={false} />
+              <CamposEntrada h={h} setores={empresaDe(h.empresaId).setores} editando={false} />
             </div>
             <footer className="flex-none border-t border-ln px-4 pb-4 pt-2">
               {h.erro && (

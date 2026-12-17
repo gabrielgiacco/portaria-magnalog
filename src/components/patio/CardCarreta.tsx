@@ -10,6 +10,7 @@ export function CardCarreta({
   r,
   agora,
   exige,
+  empresa,
   ehEscritorio,
   onDetalhes,
   onLiberar,
@@ -18,6 +19,8 @@ export function CardCarreta({
   r: RegistroDTO;
   agora: number;
   exige: boolean;
+  /** So quando o usuario atende mais de uma empresa */
+  empresa?: string;
   ehEscritorio: boolean;
   onDetalhes: () => void;
   onLiberar: () => void;
@@ -55,7 +58,7 @@ export function CardCarreta({
         <div className="truncate text-sm text-mu">{r.fornecedor || r.transportadora || "—"}</div>
       </div>
 
-      <div>
+      <div className="flex flex-wrap items-center gap-2">
         {liberada ? (
           <span className="tag tag-k">
             Retirada liberada por {r.libRetPor ?? "—"}
@@ -64,6 +67,7 @@ export function CardCarreta({
         ) : (
           <StatusTag status={r.status} exigeLiberacao={exige} />
         )}
+        {empresa && <span className="tag border border-ln bg-white text-ink">{empresa}</span>}
       </div>
 
       <div className="mt-auto flex flex-wrap gap-2">

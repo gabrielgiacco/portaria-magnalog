@@ -5,7 +5,7 @@ import { serializarEmpresa } from "@/lib/registro-servidor";
 
 export function GET() {
   return responder(async () => {
-    const eu = await exigirSessao();
+    const eu = await exigirSessao(ESCRITORIO);
     return serializarEmpresa(await prisma.empresa.findUniqueOrThrow({ where: { id: eu.empresaId } }));
   });
 }

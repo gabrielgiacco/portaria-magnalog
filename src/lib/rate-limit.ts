@@ -9,6 +9,8 @@ const LIMITES = {
   LOGIN: { porChave: 5, porIp: 20 },
   // CPF + placa e facil de chutar: limite apertado por IP
   MOTORISTA: { porChave: 5, porIp: 5 },
+  // Criar conta: toda tentativa conta (gravada como falha), chave = IP
+  CADASTRO: { porChave: 5, porIp: 5 },
 } as const;
 
 export type TipoTentativa = keyof typeof LIMITES;

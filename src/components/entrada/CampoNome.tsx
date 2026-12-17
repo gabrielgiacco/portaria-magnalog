@@ -12,16 +12,21 @@ export function CampoNome({
   form,
   set,
   novo,
+  empresaId,
   onEscolher,
 }: {
   form: Form;
   set: SetCampo;
   novo: boolean;
+  empresaId: string;
   onEscolher: (m: MotoristaConhecido) => void;
 }) {
   const [aberta, setAberta] = useState(false);
   const nome = form.motorista.trim();
-  const url = novo && aberta && nome ? `/api/registros/sugestoes?motorista=${encodeURIComponent(nome)}` : null;
+  const url =
+    novo && aberta && nome
+      ? `/api/registros/sugestoes?motorista=${encodeURIComponent(nome)}${empresaId ? `&empresa=${empresaId}` : ""}`
+      : null;
   const nomes = useSugestoes<MotoristaConhecido>(url);
   return (
     <Campo rotulo="Motorista" obrigatorio>

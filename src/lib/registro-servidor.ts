@@ -1,6 +1,6 @@
 import type { Empresa, Registro } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ErroHttp } from "@/lib/sessao";
+import { ErroHttp, type UsuarioSessao } from "@/lib/sessao";
 import { placaN, placaValida } from "@/lib/placa";
 import { cpfN, cpfValido } from "@/lib/cpf";
 import { CAMPOS_TEXTO, type EmpresaDTO, type EntradaInput, type RegistroDTO } from "@/lib/registro-tipos";
@@ -22,12 +22,17 @@ export function serializar(r: Registro): RegistroDTO {
 }
 
 export function serializarEmpresa(e: Empresa): EmpresaDTO {
-  return { nome: e.nome, slug: e.slug, exigeLiberacao: e.exigeLiberacao, setores: e.setores, regras: e.regras };
+  return { id: e.id, nome: e.nome, slug: e.slug, exigeLiberacao: e.exigeLiberacao, setores: e.setores, regras: e.regras };
 }
 
-/** Registro da empresa do usuario, ou 404. Nunca busca so pelo id. */
-export async function registroDaEmpresa(id: string, empresaId: string) {
-  const r = await prisma.registro.findFirst({ where: { id, empresaId } });
+/**
+ * Registro de uma empresa do usuario, ou 404. Nunca busca so pelo id. O
+ * porteiro so enxerga quem ainda esta no patio (nao ve historico).
+ */
+export async function registroDaEmpresa(id: string, eu: UsuarioSessao) {
+  const r = await prisma.registro.findFirst({
+    where: { id, empresaId: { in: eu.empresas }, ...(eu.funcao === "PORTARIA" ? { status: { not: "SAIU" } } : {}) },
+  });
   if (!r) throw new ErroHttp(404, "Registro não encontrado.");
   return r;
 }

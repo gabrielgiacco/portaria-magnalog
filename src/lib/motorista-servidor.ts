@@ -13,7 +13,7 @@ const NAO_ACHOU = "Nenhuma entrada com esse CPF e essa placa. Confira com a port
  * Publica (sem login), por isso: limite de tentativas por IP e por CPF, e
  * devolve so o necessario para o comprovante.
  */
-export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa?: unknown; empresa?: unknown }): Promise<ConsultaMotorista> {
+export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa?: unknown }): Promise<ConsultaMotorista> {
   const cpf = cpfN(b.cpf);
   const placa = placaN(b.placa);
   if (cpf.length !== 11) throw new ErroHttp(400, "Digite o CPF completo.");
@@ -22,13 +22,10 @@ export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa
   const ip = extrairIp(req.headers);
   if (await bloqueado("MOTORISTA", cpf, ip)) throw new ErroHttp(429, MENSAGEM_BLOQUEIO);
 
-  // Hoje so existe a Magnalog; o slug vem do QR quando houver mais empresas
-  const slug = String(b.empresa || "magnalog");
-  const empresa = await prisma.empresa.findUnique({ where: { slug } });
-  if (!empresa) throw new ErroHttp(404, "Empresa não encontrada.");
-
+  // Um QR so para a guarita: procura em todas as empresas ativas. As regras
+  // mostradas sao as da empresa da entrada mais recente.
   const regs = await prisma.registro.findMany({
-    where: { empresaId: empresa.id, cpf, OR: [{ placa }, { carreta: placa }, { bitrem: placa }] },
+    where: { empresa: { status: "ATIVA" }, cpf, OR: [{ placa }, { carreta: placa }, { bitrem: placa }] },
     orderBy: { entrada: "desc" },
     take: 10,
     select: {
@@ -36,6 +33,7 @@ export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa
       setor: true, doca: true, nf: true, status: true, entrada: true, saida: true,
       libPor: true, libEm: true, libObs: true, ciencia: true, exemplo: true,
       carretaFicou: true, bitremFicou: true, retiradaEm: true, retiradaCavalo: true,
+      empresa: true,
     },
   });
   await registrarTentativa("MOTORISTA", cpf, ip, regs.length > 0);
@@ -43,9 +41,10 @@ export async function consultarMotorista(req: Request, b: { cpf?: unknown; placa
 
   const iso = (d: Date | null) => (d ? d.toISOString() : null);
   return {
-    empresa: serializarEmpresa(empresa),
-    registros: regs.map((r) => ({
+    empresa: serializarEmpresa(regs[0].empresa),
+    registros: regs.map(({ empresa, ...r }) => ({
       ...r,
+      empresaNome: empresa.nome,
       entrada: r.entrada.toISOString(),
       saida: iso(r.saida),
       libEm: iso(r.libEm),

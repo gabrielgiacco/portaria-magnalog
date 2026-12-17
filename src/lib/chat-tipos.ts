@@ -2,6 +2,7 @@ import type { Funcao } from "@prisma/client";
 
 export type MensagemDTO = {
   id: string;
+  empresaId: string;
   texto: string;
   autorId: string;
   autorNome: string;

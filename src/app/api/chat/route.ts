@@ -1,6 +1,6 @@
 import type { Mensagem } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { ErroHttp, exigirSessao, responder } from "@/lib/sessao";
+import { ErroHttp, empresaAlvo, exigirSessao, responder } from "@/lib/sessao";
 import { noExpediente } from "@/lib/expediente";
 import { TEXTO_MAX, type MensagemDTO, type RespostaChat } from "@/lib/chat-tipos";
 
@@ -10,6 +10,7 @@ const LIMITE = 100;
 
 const dto = (m: Mensagem): MensagemDTO => ({
   id: m.id,
+  empresaId: m.empresaId,
   texto: m.texto,
   autorId: m.autorId,
   autorNome: m.autorNome,
@@ -18,6 +19,8 @@ const dto = (m: Mensagem): MensagemDTO => ({
 });
 
 /**
+ * Chat geral de cada empresa. O porteiro de varias empresas recebe as
+ * conversas de todas elas juntas (cada mensagem diz de qual empresa e).
  * GET /api/chat            -> ultimas 100 mensagens
  * GET /api/chat?desde=ISO  -> mensagens a partir desse instante (inclusive;
  *                             o aparelho descarta as que ja tem pelo id)
@@ -31,12 +34,12 @@ export function GET(req: Request) {
 
     const lista = desde
       ? await prisma.mensagem.findMany({
-          where: { empresaId: u.empresaId, criadoEm: { gte: desde } },
+          where: { empresaId: { in: u.empresas }, criadoEm: { gte: desde } },
           orderBy: { criadoEm: "asc" },
           take: LIMITE,
         })
       : (
-          await prisma.mensagem.findMany({ where: { empresaId: u.empresaId }, orderBy: { criadoEm: "desc" }, take: LIMITE })
+          await prisma.mensagem.findMany({ where: { empresaId: { in: u.empresas } }, orderBy: { criadoEm: "desc" }, take: LIMITE })
         ).reverse();
 
     const r: RespostaChat = { mensagens: lista.map(dto), aberto: noExpediente() };
@@ -44,7 +47,7 @@ export function GET(req: Request) {
   });
 }
 
-/** POST /api/chat { texto } -> so no horario comercial. */
+/** POST /api/chat { texto, empresaId? } -> so no horario comercial. */
 export function POST(req: Request) {
   return responder(async () => {
     const u = await exigirSessao();
@@ -55,7 +58,7 @@ export function POST(req: Request) {
     if (texto.length > TEXTO_MAX) throw new ErroHttp(400, `Mensagem muito longa (máximo ${TEXTO_MAX} caracteres).`);
 
     const m = await prisma.mensagem.create({
-      data: { empresaId: u.empresaId, autorId: u.id, autorNome: u.nome, autorFuncao: u.funcao, texto },
+      data: { empresaId: empresaAlvo(u, corpo?.empresaId), autorId: u.id, autorNome: u.nome, autorFuncao: u.funcao, texto },
     });
     return dto(m);
   });

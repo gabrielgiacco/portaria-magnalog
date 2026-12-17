@@ -1,5 +1,6 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { exigirSessao, responder } from "@/lib/sessao";
+import { empresasDaConsulta, exigirSessao, responder } from "@/lib/sessao";
 import { placaN } from "@/lib/placa";
 import { CAMPOS_AGREGADO } from "@/lib/agregado";
 import { comecaPrimeiro, juntarMotoristas, juntarPlacas, semAcento } from "@/lib/placa-conhecida";
@@ -16,12 +17,14 @@ type RegNome = { entrada: Date; motorista: string; cpf: string; rg: string | nul
  * Sugestoes enquanto o porteiro digita na Entrada:
  * GET ?placa=FG       -> placas ja vistas que comecam com FG (agregados primeiro)
  * GET ?motorista=Wel  -> motoristas cujo nome contem "Wel", com os dados para preencher
+ * &empresa=<id>: so na empresa escolhida no formulario (senha, todas as do usuario).
  */
 export function GET(req: Request) {
   return responder(async () => {
     const eu = await exigirSessao();
     const q = new URL(req.url).searchParams;
-    const empresaId = eu.empresaId;
+    const ids = empresasDaConsulta(eu, q.get("empresa"));
+    const empresaId = { in: ids };
 
     if (q.has("placa")) {
       const ini = placaN(q.get("placa")).slice(0, 7);
@@ -50,7 +53,7 @@ export function GET(req: Request) {
       // Quem comeca com o termo primeiro, depois quem so contem; os mais recentes antes
       prisma.$queryRaw<RegNome[]>`
         SELECT "entrada", "motorista", "cpf", "rg", "cnh", "telefone" FROM "Registro"
-        WHERE "empresaId" = ${empresaId}
+        WHERE "empresaId" IN (${Prisma.join(ids)})
           AND translate(lower("motorista"), ${COM}, ${SEM}) LIKE ${"%" + like + "%"}
         ORDER BY (translate(lower("motorista"), ${COM}, ${SEM}) LIKE ${like + "%"}) DESC, "entrada" DESC
         LIMIT ${VARREDURA}`,

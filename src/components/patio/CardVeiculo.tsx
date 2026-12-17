@@ -10,6 +10,7 @@ export function CardVeiculo({
   r,
   agora,
   exige,
+  empresa,
   ehEscritorio,
   onDetalhes,
   onLiberar,
@@ -18,6 +19,8 @@ export function CardVeiculo({
   r: RegistroDTO;
   agora: number;
   exige: boolean;
+  /** So quando o usuario atende mais de uma empresa */
+  empresa?: string;
   ehEscritorio: boolean;
   onDetalhes: () => void;
   onLiberar: () => void;
@@ -57,7 +60,9 @@ export function CardVeiculo({
         ) : (
           <StatusTag status={r.status} exigeLiberacao={exige} />
         )}
+        {empresa && <span className="tag border border-ln bg-white text-ink">{empresa}</span>}
         {r.exemplo && <TagExemplo />}
+        <span className="ml-auto truncate text-[12px] text-mu">Entrada por {r.regPor}</span>
       </div>
 
       <div className="mt-auto flex flex-wrap gap-2">

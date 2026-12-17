@@ -24,6 +24,30 @@ export async function exigirSessao(funcoes: Funcao[] = QUALQUER): Promise<Usuari
   return u;
 }
 
+/** Tela Plataforma: so o dono, e ela nao mostra dado de empresa nenhuma. */
+export async function exigirDono(): Promise<UsuarioSessao> {
+  const u = await exigirSessao();
+  if (!u.dono) throw new ErroHttp(403, "Sem permissão para isto.");
+  return u;
+}
+
+/**
+ * Empresa em que a acao vale. Escritorio e admin: sempre a sua. Porteiro: a
+ * pedida, se ele atende; com uma empresa so, ela mesma.
+ */
+export function empresaAlvo(eu: UsuarioSessao, pedida: unknown): string {
+  if (eu.funcao !== "PORTARIA") return eu.empresaId;
+  const e = typeof pedida === "string" ? pedida : "";
+  if (!e && eu.empresas.length === 1) return eu.empresas[0];
+  if (!eu.empresas.includes(e)) throw new ErroHttp(403, "Escolha uma empresa que você atende.");
+  return e;
+}
+
+/** Empresas que uma consulta enxerga: a pedida (conferida) ou todas as do usuario. */
+export function empresasDaConsulta(eu: UsuarioSessao, pedida: string | null): string[] {
+  return pedida ? [empresaAlvo(eu, pedida)] : eu.empresas;
+}
+
 /** Converte ErroHttp (e erros inesperados) em resposta JSON. */
 export async function responder(fn: () => Promise<unknown>) {
   try {

@@ -12,7 +12,7 @@ type Ctx = { params: { id: string } };
 export function POST(req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao(ESCRITORIO);
-    const atual = await registroDaEmpresa(params.id, eu.empresaId);
+    const atual = await registroDaEmpresa(params.id, eu);
     const b = await req.json().catch(() => ({}));
     const obs = String(b.obs || "").trim().slice(0, 500) || null;
     const agora = new Date();
@@ -41,7 +41,7 @@ export function POST(req: Request, { params }: Ctx) {
 export function DELETE(_req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao(ESCRITORIO);
-    const atual = await registroDaEmpresa(params.id, eu.empresaId);
+    const atual = await registroDaEmpresa(params.id, eu);
     let n;
     if (atual.status === "LIBERADO") {
       n = await prisma.registro.updateMany({
