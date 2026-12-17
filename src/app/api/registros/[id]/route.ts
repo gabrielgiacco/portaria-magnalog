@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { ErroHttp, ESCRITORIO, exigirSessao, responder } from "@/lib/sessao";
 import { registroDaEmpresa, serializar, validarEntrada } from "@/lib/registro-servidor";
 import type { EntradaInput } from "@/lib/registro-tipos";
+import { apagarObjeto } from "@/lib/r2";
 
 type Ctx = { params: { id: string } };
 
@@ -34,7 +35,10 @@ export function DELETE(_req: Request, { params }: Ctx) {
   return responder(async () => {
     const eu = await exigirSessao(ESCRITORIO);
     const atual = await registroDaEmpresa(params.id, eu.empresaId);
-    await prisma.registro.delete({ where: { id: atual.id } });
+    const fotos = await prisma.foto.findMany({ where: { registroId: atual.id }, select: { r2Key: true } });
+    await prisma.registro.delete({ where: { id: atual.id } }); // as linhas de Foto vao junto (cascade)
+    // Arquivo que falhar ao apagar fica no bucket e some pela regra de 12 meses do R2
+    await Promise.allSettled(fotos.map((f) => apagarObjeto(f.r2Key)));
     return { ok: true };
   });
 }

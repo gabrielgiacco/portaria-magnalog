@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Comprovante } from "@/components/registro/Comprovante";
 import { ExcluirConfirma, LiberarForm, SaidaForm } from "@/components/registro/Formularios";
 import { RetiradaForm } from "@/components/registro/Retirada";
+import { FotosRegistro } from "@/components/fotos/FotosRegistro";
 import { api } from "@/lib/api";
 import { cpfF } from "@/lib/cpf";
 import { fD, fT } from "@/lib/formato";
@@ -124,6 +125,7 @@ function Conteudo({ r, modoInicial, onFechar, onMudou }: { r: RegistroDTO; modoI
           </div>
         ))}
       </dl>
+      <FotosRegistro registroId={r.id} />
       <div className="mt-4 flex flex-wrap gap-[10px] [&>.btn]:flex-[1_1_150px]">
         {caminhao && !pode && (ehEscritorio
           ? <button className="btn btn-k" onClick={() => setModo("liberar")}>Liberar saída</button>

@@ -2,6 +2,7 @@
 
 import { Placa } from "@/components/Placa";
 import { QrCode, linkMotorista } from "@/components/ui/QrCode";
+import { FotosRegistro } from "@/components/fotos/FotosRegistro";
 import { fT } from "@/lib/formato";
 import type { RegistroDTO } from "@/lib/registro-tipos";
 
@@ -31,6 +32,7 @@ export function ComprovanteEntrada({
       <div className="flex justify-center">
         <QrCode texto={linkMotorista()} />
       </div>
+      <FotosRegistro registroId={r.id} />
       <div className="grid grid-cols-2 gap-3">
         <button type="button" className="btn btn-o" onClick={onNova}>
           Nova entrada
