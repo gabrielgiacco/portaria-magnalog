@@ -18,14 +18,25 @@ export function EscolhaMotorista({
 }) {
   if (!motoristas.length) return null;
   const varios = motoristas.length > 1;
+  // Um so motorista conhecido: uma linha, ja preenchido, com a troca ao lado
+  if (!varios) {
+    const m = motoristas[0];
+    const outro = escolhido === "outro";
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-[10px] bg-orb px-3 py-[6px] text-sm">
+        <span className="min-w-0">
+          {outro ? "Novo motorista para esta placa" : <>Motorista conhecido: <b>{m.motorista}</b></>}
+        </span>
+        <button type="button" className="btn btn-g min-h-[36px] flex-none px-3 py-1 text-sm" onClick={() => onEscolher(outro ? m : null)}>
+          {outro ? `Usar ${m.motorista.split(" ")[0]}` : "Outro motorista"}
+        </button>
+      </div>
+    );
+  }
   return (
-    <div className="grid gap-2 rounded-[12px] bg-orb p-3">
+    <div className="grid gap-[6px] rounded-[12px] bg-orb p-2">
       <p className="text-sm font-semibold">
-        {varios
-          ? escolhido
-            ? "Motoristas dessa placa"
-            : "Essa placa já veio com motoristas diferentes. Toque em quem está no caminhão:"
-          : "Motorista que já entrou com essa placa (dados preenchidos, só confira):"}
+        {escolhido ? "Motoristas dessa placa" : "Essa placa já veio com motoristas diferentes. Toque em quem está no caminhão:"}
       </p>
       {motoristas.map((m) => (
         <BotaoMotorista key={m.cpf} ativo={escolhido === m.cpf} onClick={() => onEscolher(m)}>
@@ -48,7 +59,7 @@ function BotaoMotorista({ ativo, onClick, children }: { ativo: boolean; onClick:
       type="button"
       aria-pressed={ativo}
       onClick={onClick}
-      className={`min-h-[52px] rounded-[10px] border px-3 py-2 text-left ${
+      className={`min-h-[44px] rounded-[10px] border px-3 py-[6px] text-left ${
         ativo ? "border-or bg-or text-white" : "border-ln bg-bg text-ink"
       }`}
     >

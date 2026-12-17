@@ -40,6 +40,10 @@ body {
 h1, h2, h3 {
   @apply font-semi font-bold leading-tight;
 }
+@keyframes entrar {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
 @keyframes subir {
   from { transform: translateY(28px); opacity: 0.6; }
 }
@@ -63,6 +67,8 @@ h1, h2, h3 {
   .campo {
     @apply min-h-[48px] w-full rounded-[10px] border-[1.5px] border-ln bg-bg px-3 py-[10px] text-base text-ink focus:border-bl focus:outline-none focus:ring-[3px] focus:ring-bl/25;
   }
+  /* Campo baixo da janela de entrada (cabe numa tela de celular) */
+  .campo-c { @apply min-h-[44px] py-[7px]; }
   .rotulo { @apply mb-1 block text-sm font-semibold text-mu; }
   .erro { @apply mt-2 min-h-[1.2em] text-sm font-semibold text-rd; }
   .tag { @apply inline-block whitespace-nowrap rounded-full bg-pn px-[9px] py-[2px] text-[13px] font-semibold text-mu; }

@@ -36,8 +36,10 @@ export function ListaSugestoes<T>({
   chave,
   onEscolher,
   children,
+  className = "inset-x-0",
 }: {
   itens: T[];
+  className?: string;
   chave: (i: T) => string;
   onEscolher: (i: T) => void;
   children: (i: T) => React.ReactNode;
@@ -46,7 +48,7 @@ export function ListaSugestoes<T>({
   return (
     <ul
       role="listbox"
-      className="absolute inset-x-0 top-full z-20 mt-1 max-h-[300px] overflow-auto rounded-[12px] border border-ln bg-bg shadow-lg"
+      className={`absolute ${className} top-full z-20 mt-1 max-h-[300px] overflow-auto rounded-[12px] border border-ln bg-bg shadow-lg`}
     >
       {itens.map((i) => (
         <li key={chave(i)} role="option" aria-selected={false}>

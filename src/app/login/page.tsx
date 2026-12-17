@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { Placa } from "@/components/Placa";
 import { CampoSenha } from "@/components/CampoSenha";
 
 export default function LoginPage() {
@@ -41,7 +40,8 @@ export default function LoginPage() {
               Entrada e saída de caminhões registradas no celular, liberação de saída pelo escritório e comprovante para o motorista.
             </p>
           </div>
-          <Placa placa="ENTRADA" tamanho="l" className="-rotate-3 justify-self-start" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- icone fixo do app */}
+          <img src="/icons/icone.svg" alt="" className="h-[clamp(84px,18vw,128px)] w-[clamp(84px,18vw,128px)] justify-self-start rounded-[26%] shadow-[0_8px_24px_rgba(0,0,0,.3)] sm:justify-self-end" />
         </div>
       </div>
       <div className="relative mx-auto -mt-[26px] max-w-[560px] px-[max(4vw,16px)] pb-12">

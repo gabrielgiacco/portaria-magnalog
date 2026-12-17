@@ -4,10 +4,10 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { abasDe, NOME_FUNCAO } from "@/lib/abas";
 import { serializarEmpresa } from "@/lib/registro-servidor";
-import { Abas } from "@/components/Abas";
-import { BotaoSair } from "@/components/BotaoSair";
+import { Topo } from "@/components/Menu";
 import { EquipeProvider } from "@/components/EquipeProvider";
 import { ChatProvider } from "@/components/chat/ChatProvider";
+import { EntradaProvider } from "@/components/entrada/EntradaProvider";
 
 export default async function EquipeLayout({ children }: { children: React.ReactNode }) {
   const s = await getServerSession(authOptions);
@@ -17,20 +17,11 @@ export default async function EquipeLayout({ children }: { children: React.React
 
   return (
     <EquipeProvider eu={{ id, nome, usuario, funcao, empresaId }} empresa={serializarEmpresa(empresa)}>
-      <div className="faixa">
-        <div className="mx-auto flex max-w-[980px] items-center justify-between gap-3 py-[14px]">
-          <div>
-            <h2 className="text-2xl">{empresa.nome}</h2>
-            <div className="text-sm text-[#dfe7ff]">
-              {nome} · {NOME_FUNCAO[funcao]}
-            </div>
-          </div>
-          <BotaoSair />
-        </div>
-      </div>
       <ChatProvider>
-        <Abas abas={abasDe(funcao).map(({ href, rotulo }) => ({ href, rotulo }))} />
-        {children}
+        <EntradaProvider>
+          <Topo abas={abasDe(funcao)} empresa={empresa.nome} usuario={`${nome} (${NOME_FUNCAO[funcao]})`} />
+          {children}
+        </EntradaProvider>
       </ChatProvider>
     </EquipeProvider>
   );

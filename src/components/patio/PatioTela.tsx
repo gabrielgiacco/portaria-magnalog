@@ -5,6 +5,7 @@ import { CardCarreta } from "@/components/patio/CardCarreta";
 import { CardVeiculo } from "@/components/patio/CardVeiculo";
 import { DetalheRegistro, type ModoDetalhe } from "@/components/registro/DetalheRegistro";
 import { useEquipe } from "@/components/EquipeProvider";
+import { useEntrada } from "@/components/entrada/EntradaProvider";
 import { useRegistros } from "@/hooks/useRegistros";
 import { guardada, type RegistroDTO } from "@/lib/registro-tipos";
 
@@ -18,6 +19,12 @@ export function PatioTela() {
   const [agora, setAgora] = useState(() => Date.now());
   const [sel, setSel] = useState<{ r: RegistroDTO; modo: ModoDetalhe } | null>(null);
   const fechar = useCallback(() => setSel(null), []);
+  const { abrir, versao } = useEntrada();
+
+  // Entrada registrada na janela: recarrega na hora (sem esperar os 20 s)
+  useEffect(() => {
+    if (versao > 0) recarregar();
+  }, [versao, recarregar]);
 
   // Atualiza as duracoes a cada minuto.
   useEffect(() => {
@@ -51,17 +58,14 @@ export function PatioTela() {
   const total = ordenada?.length ?? 0;
 
   return (
-    <div className="miolo">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[26px]">No pátio agora</h2>
-        {ordenada && (
-          <span className="tag tag-p">
-            {veiculos} {veiculos === 1 ? "veículo" : "veículos"}
-            {aguardando > 0 && ` · ${aguardando} aguardando liberação`}
-            {carretas.length > 0 && ` · ${carretas.length} ${carretas.length === 1 ? "carreta guardada" : "carretas guardadas"}`}
-          </span>
-        )}
-      </div>
+    <div className="miolo pb-24 pt-3">
+      {ordenada && (
+        <div className={`mb-3 grid gap-2 ${exige ? "grid-cols-3" : "grid-cols-2"}`}>
+          <Conta n={veiculos} texto="no pátio" />
+          {exige && <Conta n={aguardando} texto="aguardando" />}
+          <Conta n={carretas.length} texto={carretas.length === 1 ? "carreta" : "carretas"} />
+        </div>
+      )}
 
       {erro && <p className="erro" role="alert">{erro}</p>}
 
@@ -75,9 +79,9 @@ export function PatioTela() {
         grupos
           .filter((g) => g.itens.length > 0)
           .map((g) => (
-            <section key={g.titulo} className="mb-6">
-              <h3 className="mb-[10px] text-[15px] font-semibold text-mu">{g.titulo}</h3>
-              <div className="grid gap-[14px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
+            <section key={g.titulo} className="mb-4">
+              <h3 className="mb-[6px] text-[14px] font-semibold text-mu">{g.titulo}</h3>
+              <div className="grid gap-[10px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
                 {g.itens.map((r) => (
                   <CardVeiculo
                     key={r.id}
@@ -96,9 +100,9 @@ export function PatioTela() {
       )}
 
       {carretas.length > 0 && (
-        <section className="mb-6">
-          <h3 className="mb-[10px] text-[15px] font-semibold text-mu">Carretas guardadas no pátio (o cavalo já saiu)</h3>
-          <div className="grid gap-[14px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
+        <section className="mb-4">
+          <h3 className="mb-[6px] text-[14px] font-semibold text-mu">Carretas guardadas no pátio (o cavalo já saiu)</h3>
+          <div className="grid gap-[10px] [grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))]">
             {carretas.map((r) => (
               <CardCarreta
                 key={r.id}
@@ -115,7 +119,24 @@ export function PatioTela() {
         </section>
       )}
 
+      <button
+        type="button"
+        onClick={abrir}
+        className="btn btn-o fixed bottom-4 right-4 z-20 min-h-[54px] rounded-full px-6 text-[18px] shadow-[0_6px_16px_rgba(232,89,12,.45)]"
+      >
+        ＋ Entrada
+      </button>
+
       <DetalheRegistro r={sel?.r ?? null} modo={sel?.modo} onFechar={fechar} onMudou={recarregar} />
+    </div>
+  );
+}
+
+function Conta({ n, texto }: { n: number; texto: string }) {
+  return (
+    <div className="rounded-[12px] bg-pn px-3 py-2">
+      <b className="block font-semi text-[22px] leading-none">{n}</b>
+      <span className="text-[12px] text-mu">{texto}</span>
     </div>
   );
 }

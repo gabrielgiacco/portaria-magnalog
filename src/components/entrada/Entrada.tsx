@@ -1,32 +1,45 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEquipe } from "@/components/EquipeProvider";
-import { Folha } from "@/components/ui/Folha";
-import { ComprovanteEntrada } from "./ComprovanteEntrada";
-import { SecaoLacres } from "./SecaoLacres";
-import { SecaoMotorista } from "./SecaoMotorista";
-import { SecaoOperacao } from "./SecaoOperacao";
-import { SecaoVeiculo } from "./SecaoVeiculo";
+import { CamposEntrada } from "./CamposEntrada";
+import { useEntrada } from "./EntradaProvider";
 import { useFormEntrada } from "./useFormEntrada";
 
-/** Tela de nova entrada da portaria; com ?editar=<id> vira a edicao de um registro. */
+/**
+ * /entrada?editar=<id>: correcao de um registro (vem do Historico).
+ * /entrada sem id (link antigo ou favorito): abre a janela de nova entrada no Patio.
+ */
 export function Entrada() {
   const router = useRouter();
   const editarId = useSearchParams().get("editar") || null;
-  const editando = Boolean(editarId);
-  const { empresa } = useEquipe();
-  const h = useFormEntrada(editarId);
+  const { abrir } = useEntrada();
 
-  if (editando && h.carregando) {
+  useEffect(() => {
+    if (editarId) return;
+    router.replace("/patio");
+    abrir();
+  }, [editarId, router, abrir]);
+
+  if (!editarId) return null;
+  return <EditarRegistro id={editarId} />;
+}
+
+function EditarRegistro({ id }: { id: string }) {
+  const router = useRouter();
+  const { empresa } = useEquipe();
+  const h = useFormEntrada(id);
+
+  if (h.carregando) {
     return (
       <div className="miolo max-w-[700px]">
         <p className="text-mu">Carregando registro…</p>
       </div>
     );
   }
-  if (editando && h.erroCarga) {
+  if (h.erroCarga) {
     return (
       <div className="miolo max-w-[700px]">
         <p className="erro" role="alert">{h.erroCarga}</p>
@@ -39,55 +52,25 @@ export function Entrada() {
 
   return (
     <div className="miolo max-w-[700px]">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[26px]">{editando ? "Editar registro" : "Nova entrada"}</h2>
-          <p className="text-sm text-mu">
-            {editando
-              ? "A alteração fica marcada com seu nome e o horário."
-              : "Comece pela placa. Dia e horário de entrada são gravados ao registrar."}
-          </p>
+          <h2 className="text-[24px]">Editar registro</h2>
+          <p className="text-sm text-mu">A alteração fica marcada com seu nome e o horário.</p>
         </div>
-        {editando && (
-          <button type="button" className="btn btn-g" onClick={() => router.push("/historico")}>
-            Cancelar edição
-          </button>
-        )}
+        <button type="button" className="btn btn-g" onClick={() => router.push("/historico")}>
+          Cancelar
+        </button>
       </div>
 
       <form onSubmit={h.enviar} noValidate>
-        <SecaoVeiculo form={h.form} set={h.set} agregado={h.dados?.agregado ?? null} novo={!editando} />
-        <SecaoMotorista
-          form={h.form}
-          set={h.set}
-          motoristas={h.dados?.motoristas ?? []}
-          escolhido={h.escolhido}
-          onEscolher={h.escolher}
-          novo={!editando}
-        />
-        <SecaoOperacao form={h.form} set={h.set} setores={empresa.setores} />
-        <SecaoLacres form={h.form} set={h.set} editando={editando} />
-
+        <CamposEntrada h={h} setores={empresa.setores} editando />
         <div className="sticky bottom-0 grid gap-1 bg-gradient-to-t from-bg to-transparent pb-3 pt-6">
           <button type="submit" className="btn btn-o w-full" disabled={h.enviando}>
-            {h.enviando ? "Aguarde…" : editando ? "Salvar alterações" : "Registrar entrada"}
+            {h.enviando ? "Aguarde…" : "Salvar alterações"}
           </button>
           <div className="erro" role="alert">{h.erro}</div>
         </div>
       </form>
-
-      {!editando && (
-        <Folha aberta={Boolean(h.salvo)} onFechar={h.fecharSalvo}>
-          {h.salvo && (
-            <ComprovanteEntrada
-              registro={h.salvo}
-              exigeLiberacao={empresa.exigeLiberacao}
-              onNova={h.fecharSalvo}
-              onVer={() => router.push("/patio")}
-            />
-          )}
-        </Folha>
-      )}
     </div>
   );
 }

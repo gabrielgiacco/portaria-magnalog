@@ -1,4 +1,5 @@
-// Blocos de layout e de campo usados pelas secoes do formulario de entrada.
+// Blocos de campo do formulario de entrada, na versao compacta (cabe numa tela
+// de celular): rotulo pequeno, campo de 44 px, dois por linha.
 import type React from "react";
 import type { CampoTexto } from "@/lib/registro-tipos";
 import type { Form } from "./tipos";
@@ -14,30 +15,14 @@ export function ligar(form: Form, set: SetCampo, campo: CampoTexto) {
   };
 }
 
-export function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <section className="mt-5 grid gap-3 border-t border-ln pt-4">
-      <h3 className="text-[19px]">{titulo}</h3>
-      {children}
-    </section>
-  );
-}
-
-/** Campos pequenos lado a lado; quebram para uma coluna em tela estreita. */
-export function Grade({ children }: { children: React.ReactNode }) {
-  return (
-    <div
-      className="grid gap-3"
-      style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%,150px),1fr))" }}
-    >
-      {children}
-    </div>
-  );
+/** Dois campos lado a lado, mesmo no celular. */
+export function Linha({ children }: { children: React.ReactNode }) {
+  return <div className="grid grid-cols-2 gap-2">{children}</div>;
 }
 
 export function Rotulo({ texto, obrigatorio = false }: { texto: string; obrigatorio?: boolean }) {
   return (
-    <span className="rotulo">
+    <span className="mb-[2px] block text-[12px] font-semibold text-mu">
       {texto}
       {obrigatorio && <b className="text-ort"> *</b>}
     </span>
@@ -57,7 +42,7 @@ export function Campo({
   children: React.ReactNode;
 }) {
   return (
-    <label className={`block ${className}`}>
+    <label className={`block min-w-0 ${className}`}>
       <Rotulo texto={rotulo} obrigatorio={obrigatorio} />
       {children}
     </label>
