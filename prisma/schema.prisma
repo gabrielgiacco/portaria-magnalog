@@ -35,7 +35,7 @@ enum Operacao {
 enum TipoFoto {
   PLACA
   LACRE
-  DOCUMENTO
+  BAU
   OUTRA
 }
 

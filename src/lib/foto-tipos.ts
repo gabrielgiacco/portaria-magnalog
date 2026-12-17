@@ -5,7 +5,7 @@ export type FotoDTO = { id: string; tipo: TipoFoto; criadoEm: string; url: strin
 export const TIPOS_FOTO: { valor: TipoFoto; rotulo: string }[] = [
   { valor: "PLACA", rotulo: "Placa" },
   { valor: "LACRE", rotulo: "Lacre" },
-  { valor: "DOCUMENTO", rotulo: "Documento" },
+  { valor: "BAU", rotulo: "Baú" },
   { valor: "OUTRA", rotulo: "Outra" },
 ];
 
