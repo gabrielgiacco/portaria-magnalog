@@ -67,7 +67,7 @@ export function CardCarreta({
         ) : (
           <StatusTag status={r.status} exigeLiberacao={exige} />
         )}
-        {empresa && <span className="tag border border-ln bg-white text-ink">{empresa}</span>}
+        {empresa && <span className="tag border border-ln bg-bg text-ink">{empresa}</span>}
       </div>
 
       <div className="mt-auto flex flex-wrap gap-2">

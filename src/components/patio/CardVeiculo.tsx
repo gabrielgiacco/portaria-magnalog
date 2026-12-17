@@ -60,7 +60,7 @@ export function CardVeiculo({
         ) : (
           <StatusTag status={r.status} exigeLiberacao={exige} />
         )}
-        {empresa && <span className="tag border border-ln bg-white text-ink">{empresa}</span>}
+        {empresa && <span className="tag border border-ln bg-bg text-ink">{empresa}</span>}
         {r.exemplo && <TagExemplo />}
         <span className="ml-auto truncate text-[12px] text-mu">Entrada por {r.regPor}</span>
       </div>

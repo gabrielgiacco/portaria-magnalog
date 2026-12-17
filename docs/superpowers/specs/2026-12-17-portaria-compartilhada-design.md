@@ -59,7 +59,9 @@ Magnalog não vê nada da Golden nem da AGV, e vice-versa.
     removido automaticamente.
 - **Último recurso:** se os dois admins saírem e ninguém conseguir entrar, o
   responsável da empresa fala com o dono. O dono escolhe o novo admin entre os
-  usuários já aprovados daquela empresa — vê só os nomes, nenhum dado.
+  usuários já aprovados daquela empresa — vê só os nomes, nenhum dado. Se os
+  dois que saíram ainda ocupam as vagas, o dono também pode tirar um deles
+  (nunca deixando a empresa sem admin).
 
 ## 4. Porteiro
 
