@@ -18,11 +18,17 @@ export function ChatTela() {
   const [permissao, setPermissao] = useState<NotificationPermission | "sem">("sem");
   const fim = useRef<HTMLDivElement>(null);
 
-  useEffect(() => setPermissao("Notification" in window ? Notification.permission : "sem"), []);
+  useEffect(() => {
+    setPermissao("Notification" in window ? Notification.permission : "sem");
+  }, []);
 
   const ordenadas = useMemo(() => [...(mensagens ?? [])].sort((a, b) => a.criadoEm.localeCompare(b.criadoEm)), [mensagens]);
 
-  useEffect(() => fim.current?.scrollIntoView({ block: "end" }), [ordenadas.length]);
+  // Com chaves: o Chrome novo devolve uma Promise do scrollIntoView, e o React
+  // trataria esse retorno como funcao de limpeza ("destroy is not a function")
+  useEffect(() => {
+    fim.current?.scrollIntoView({ block: "end" });
+  }, [ordenadas.length]);
 
   async function mandar(e?: React.FormEvent) {
     e?.preventDefault();

@@ -40,7 +40,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const carregou = useRef(false);
   const ids = useRef(new Set<string>());
 
-  useEffect(() => setLido(localStorage.getItem(chaveLido) ?? ""), [chaveLido]);
+  useEffect(() => {
+    setLido(localStorage.getItem(chaveLido) ?? "");
+  }, [chaveLido]);
 
   const avisar = useCallback(
     (novas: MensagemDTO[]) => {
