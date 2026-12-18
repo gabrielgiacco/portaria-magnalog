@@ -54,7 +54,14 @@ export default function LoginPage() {
         setParada(true);
         return;
       }
-      setErro(!r?.error || r.error === "CredentialsSignin" ? "Usuário ou senha incorretos." : r.error);
+      // "undefined" = erro do servidor sem texto: nunca mostrar isso cru
+      setErro(
+        !r?.error || r.error === "CredentialsSignin"
+          ? "Usuário ou senha incorretos."
+          : r.error === "undefined"
+            ? "Não foi possível entrar agora. Tente de novo em instantes."
+            : r.error,
+      );
       return;
     }
     router.replace("/");

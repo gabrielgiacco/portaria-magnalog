@@ -38,7 +38,15 @@ export const authOptions: NextAuthOptions = {
         const ok = !!u && (await bcrypt.compare(senha, u.senhaHash));
         await registrarTentativa("LOGIN", usuario, ip, ok);
         if (!u || !ok) return null;
-        const a = await carregarAcesso(u.id);
+        let a;
+        try {
+          a = await carregarAcesso(u.id);
+        } catch (err) {
+          // O next-auth repassa a tela so o error.message: erro sem texto
+          // aparecia como "undefined". Fica no log e vira aviso legivel.
+          console.error("[auth] falha ao carregar o acesso no login:", err);
+          throw new Error("Não foi possível entrar agora. Tente de novo em instantes.");
+        }
         if (a.estado !== "OK") throw new Error(RECUSA[a.estado]);
         return { id: u.id, name: u.nome };
       },
